@@ -305,10 +305,20 @@ class TouchSessionTest {
     }
 
     @Test fun controlKeysMatchControlLua() {
-        val lua = listOf("src/main", "app/src/main").map { java.io.File(it, "assets/wow/addons/ForeverGo/Control.lua") }.first { it.isFile }.readText()
-        val names = mapOf(';' to "SEMICOLON", '\'' to "APOSTROPHE", ',' to "COMMA", '.' to "PERIOD", '/' to "SLASH", '[' to "BRACKET_LEFT", ']' to "BRACKET_RIGHT", '\\' to "BACKSLASH")
-        val keys = Regex("""(\w+) = "CTRL-SHIFT-(\\\\|.)"""").findAll(lua).associate { it.groupValues[1] to "KEY_" + names.getValue(it.groupValues[2].last()) }
-        assertEquals(keys, Control.entries.associate { it.name to it.key.name })
+        // The addon binds CTRL-SHIFT-<key> by character; the app must press the same key's evdev code.
+        val lua = listOf("src/main", "app/src/main").map { java.io.File(it, "assets/wowtouch/addons/ForeverGo/Control.lua") }.first { it.isFile }.readText()
+        val names = mapOf(
+            ';' to "SEMICOLON", '\'' to "APOSTROPHE", ',' to "COMMA", '.' to "PERIOD", '/' to "SLASH",
+            '[' to "BRACKET_LEFT", ']' to "BRACKET_RIGHT", '\\' to "BACKSLASH",
+        )
+        val codes = mapOf(
+            "SEMICOLON" to EvdevKey.SEMICOLON, "APOSTROPHE" to EvdevKey.APOSTROPHE, "COMMA" to EvdevKey.COMMA,
+            "PERIOD" to EvdevKey.PERIOD, "SLASH" to EvdevKey.SLASH, "BRACKET_LEFT" to EvdevKey.BRACKET_LEFT,
+            "BRACKET_RIGHT" to EvdevKey.BRACKET_RIGHT, "BACKSLASH" to EvdevKey.BACKSLASH,
+        )
+        val keys = Regex("""(\w+) = "CTRL-SHIFT-(\\\\|.)"""").findAll(lua)
+            .associate { it.groupValues[1] to codes.getValue(names.getValue(it.groupValues[2].last())) }
+        assertEquals(keys, Control.entries.associate { it.name to it.key })
     }
 
     @Test

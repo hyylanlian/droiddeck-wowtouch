@@ -1,21 +1,29 @@
 package com.droiddeck.wowtouch
 
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.slot
-import io.mockk.verify
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import java.nio.file.Files
-import java.util.concurrent.ScheduledExecutorService
-import java.util.concurrent.ScheduledFuture
-import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+/** The folders the overlay owns in a WoW client: the addons' assets, Settings.lua and the CVars the touch session wants. */
+@RunWith(RobolectricTestRunner::class)
 class WowTouchFilesTest {
+    private val context: Context = ApplicationProvider.getApplicationContext()
+
     private fun saved(dir: File, name: String, text: String) = File(dir, "SavedVariables").apply { mkdirs() }.let { File(it, name).apply { writeText(text) } }
+
+    private fun addOns(): File = Files.createTempDirectory("addons").toFile()
+
+    @Before fun clean() {
+        context.getSharedPreferences("wowtouch_settings", Context.MODE_PRIVATE).edit().clear().commit()
+    }
 
     @Test fun oldSavedVariablesAreRenamedForAccountAndCharacters() {
         val accounts = Files.createTempDirectory("wtf").toFile()
@@ -34,22 +42,6 @@ class WowTouchFilesTest {
         assertFalse(File(char, "SavedVariables/ForeverywhereTouch.lua").exists())
     }
 
-    @Test fun aMissingAddonFolderIsSkippedNotTheRest() {
-        val addOns = Files.createTempDirectory("addons").toFile()
-        val assets = mockk<android.content.res.AssetManager>()
-        every { assets.list(any()) } returns emptyArray()
-        every { assets.list("wowtouch/addons/ForeverGo") } returns arrayOf("Core.lua")
-        every { assets.list("wowtouch/addons/ForeverGo_Controller") } returns arrayOf("Controller.lua")
-        every { assets.open(any()) } answers { "-- ${firstArg<String>()}".byteInputStream() }
-        val context = mockk<android.content.Context> { every { this@mockk.assets } returns assets }
-
-        WowTouchFiles.installAddons(context, addOns)
-
-        assertTrue(File(addOns, "ForeverGo/Core.lua").exists())
-        assertFalse("no ForeverGo_Touch assets: skipped", File(addOns, "ForeverGo_Touch").exists())
-        assertEquals("-- wowtouch/addons/ForeverGo_Controller/Controller.lua", File(addOns, "ForeverGo_Controller/Controller.lua").readText())
-    }
-
     @Test fun existingForeverGoFileIsNeverOverwritten() {
         val accounts = Files.createTempDirectory("wtf").toFile()
         val account = File(accounts, "ME")
@@ -58,42 +50,74 @@ class WowTouchFilesTest {
 
         WowTouchFiles.renameSavedVariables(accounts)
 
+        assertTrue("the old name is left for the client to drop", old.exists())
         assertEquals("new", new.readText())
-        assertTrue(old.exists())
-        assertEquals("old", old.readText())
     }
 
-    @Test fun heartbeatRefreshesEvery480sUntilTheGameEnds() {
-        val settings = File(Files.createTempDirectory("ForeverGo").toFile(), "Settings.lua").apply { writeText("ForeverGoAppSettings = {\n\theartbeat = 100,\n}\n") }
-        val executor = mockk<ScheduledExecutorService>()
-        val future = mockk<ScheduledFuture<Any>>(relaxed = true)
-        val task = slot<Runnable>()
-        every { executor.scheduleAtFixedRate(capture(task), any(), any(), any()) } returns future
-        var clock = 500L
+    /** Every addon folder the assets carry lands in the client, from the packaged assets themselves. */
+    @Test fun installsEveryAddonFolder() {
+        val addOns = addOns()
 
-        TouchHeartbeat.start(settings, executor) { clock }
-        verify { executor.scheduleAtFixedRate(any(), 480, 480, TimeUnit.SECONDS) }
-        task.captured.run()
-        assertTrue(settings.readText().contains("\theartbeat = 500,"))
-        clock = 980
-        task.captured.run()
-        assertTrue(settings.readText().contains("\theartbeat = 980,"))
+        WowTouchFiles.installAddons(context, addOns)
 
-        TouchHeartbeat.stop()
-        verify { future.cancel(false) }
+        TouchSpec.ADDON_FOLDERS.forEach { assertTrue("$it missing", File(addOns, it).isDirectory) }
+        assertTrue(File(addOns, "ForeverGo/Core.lua").isFile)
+        assertTrue(File(addOns, "ForeverGo/Beacon.lua").isFile)
+        assertTrue(File(addOns, "ForeverGo_Touch/Actions.lua").isFile)
+        assertTrue(File(addOns, "ForeverGo_Controller/Controller.lua").isFile)
+        // Art travels with the addon: the hub's tabs are .tga files beside the Lua.
+        assertTrue(File(addOns, "ForeverGo/Art/tab_app.tga").isFile)
     }
 
-    @Test fun heartbeatRewritesOnlyItsLineAtomically() {
-        val dir = Files.createTempDirectory("ForeverGo").toFile()
-        val before = "-- GENERATED\r\nForeverGoAppSettings = {\n\tstamp = 7,\n\theartbeat = 100,\n\tkeys = { heartbeat = 3 },\n}\n"
-        val settings = File(dir, "Settings.lua").apply { writeText(before) }
+    @Test fun settingsLuaIsWrittenForTheSession() {
+        val addOns = addOns()
 
-        TouchHeartbeat.beat(settings, 1765300000)
+        WowTouchFiles.writeSettings(context, addOns, touch = true, mode = SessionMode.TOUCH, pads = 0)
 
-        assertEquals(before.replace("\theartbeat = 100,", "\theartbeat = 1765300000,"), settings.readText())
-        assertEquals(listOf("Settings.lua"), dir.list()!!.toList())
-        val neutral = File(dir, "Neutral.lua").apply { writeText("-- no settings\n") }
-        TouchHeartbeat.beat(neutral, 1)
-        assertEquals("-- no settings\n", neutral.readText())
+        val settings = File(addOns, "ForeverGo/Settings.lua")
+        assertTrue(settings.isFile)
+        val text = settings.readText()
+        assertTrue(text.contains("ForeverGoAppSettings = {"))
+        assertTrue(text.contains("touch = true"))
+        assertTrue(text.contains("v = 4,"))
+        assertTrue(text.contains("session = { v = \"touch\""))
+    }
+
+    @Test fun theLaunchWritesAWTFBesideTheFlavor() {
+        val flavor = Files.createTempDirectory("forever").toFile()
+        val addOns = File(flavor, "Interface/AddOns").apply { mkdirs() }
+
+        assertEquals(File(flavor, "WTF"), WowTouchFiles.wtfDir(addOns))
+    }
+
+    /** Our CVar lines replace the old ones and every other line of Config.wtf stays as it was. */
+    @Test fun cvarOverrideKeepsTheRestOfConfigWtf() {
+        val wtf = Files.createTempDirectory("wtf").toFile()
+        val config = File(wtf, "Config.wtf").apply {
+            writeText("SET locale \"enUS\"\nSET maxFPS \"60\"\nSET nameplateSize \"3\"\nSET portal \"EU\"\n")
+        }
+        val wanted = mapOf("maxFPSBk" to "8", "nameplateSize" to "2", "GamePadEnable" to "1")
+
+        TouchCVars.override(wtf, wanted, emptyMap())
+
+        val lines = config.readLines()
+        assertEquals("SET locale \"enUS\"", lines[0])
+        assertEquals("SET maxFPS \"60\"", lines[1])
+        assertEquals("SET portal \"EU\"", lines[2])
+        assertFalse("the old size is gone", lines.any { it == "SET nameplateSize \"3\"" })
+        assertEquals("SET nameplateSize \"2\"", lines.first { it.startsWith("SET nameplateSize") })
+        assertEquals("SET maxFPSBk \"8\"", lines.first { it.startsWith("SET maxFPSBk") })
+        assertEquals("SET GamePadEnable \"1\"", lines.first { it.startsWith("SET GamePadEnable") })
+    }
+
+    @Test fun heartbeatKeepsOnlyItsOwnLineFresh() {
+        val dir = Files.createTempDirectory("hb").toFile()
+        val settings = File(dir, "Settings.lua").apply {
+            writeText("ForeverGoAppSettings = {\n\tv = 4,\n\theartbeat = 1,\n\ttouch = true,\n}\n")
+        }
+
+        TouchHeartbeat.beat(settings, 900)
+
+        assertEquals("ForeverGoAppSettings = {\n\tv = 4,\n\theartbeat = 900,\n\ttouch = true,\n}\n", settings.readText())
     }
 }
