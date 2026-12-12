@@ -6,7 +6,8 @@ import org.junit.Test
 class SessionDrawerPageTest {
     @Test fun navigationRunsControllerPerformanceFrameGenDisplayEffectsGameSessionMore() {
         val pages = sessionDrawerPages(hasAgent = false)
-        assertEquals(DrawerPages.arrange(emptyList()).strip(), pages.strip())
+        // The WoW touch page is only on offer for a WoW session, so the default order minus it is what a plain game gets.
+        assertEquals(DrawerPages.arrange(emptyList()).filter { it != SessionDrawerPage.WOW }.strip(), pages.strip())
         assertEquals(
             listOf(SessionDrawerPage.CONTROLLER, SessionDrawerPage.HUD, SessionDrawerPage.POWER, SessionDrawerPage.FRAMEGEN,
                 SessionDrawerPage.DISPLAY, SessionDrawerPage.EFFECTS, SessionDrawerPage.GAMES,
@@ -46,14 +47,15 @@ class SessionDrawerPageTest {
         val saved = listOf("CONTROLLER", "HUD", "VR", "FRAMEGEN", "DISPLAY", "EFFECTS",
             "GAMES", "SESSION", "MORE", "ACHIEVEMENTS", "AGENT")
         val out = DrawerPages.arrange(saved)
-        assertEquals(saved.take(2) + "POWER" + saved.drop(2), out.map { it.name })
+        // POWER and the WoW touch page are new since this layout was saved: each lands after its neighbour in the enum.
+        assertEquals(saved.take(2) + listOf("POWER", "VR", "WOW") + saved.drop(3), out.map { it.name })
         assertEquals(SessionDrawerPage.VR, out.tabFor(SessionDrawerPage.VR))
     }
 
     @Test fun sessionCanBeKeptInsideMore() {
         val saved = listOf("CONTROLLER", "DISPLAY", "HUD", "EFFECTS", "GAMES", "AGENT", "MORE", "SESSION", "VR")
         val out = DrawerPages.arrange(saved)
-        assertEquals(listOf(SessionDrawerPage.ACHIEVEMENTS, SessionDrawerPage.SESSION, SessionDrawerPage.VR), out.inMore())
+        assertEquals(listOf(SessionDrawerPage.ACHIEVEMENTS, SessionDrawerPage.SESSION, SessionDrawerPage.VR, SessionDrawerPage.WOW), out.inMore())
         assertFalse(SessionDrawerPage.SESSION in out.strip())
     }
 
