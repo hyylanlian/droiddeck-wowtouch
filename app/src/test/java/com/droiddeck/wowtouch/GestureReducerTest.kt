@@ -3,12 +3,12 @@ package com.droiddeck.wowtouch
 import android.view.InputDevice
 import android.view.MotionEvent
 
-import app.gamenative.wow.touch.GestureReducer.Beacon
-import app.gamenative.wow.touch.Out.AfterClick
-import app.gamenative.wow.touch.Out.Button
-import app.gamenative.wow.touch.Out.MoveBy
-import app.gamenative.wow.touch.Out.MoveTo
-import app.gamenative.wow.touch.Out.Wheel
+import com.droiddeck.wowtouch.GestureReducer.Beacon
+import com.droiddeck.wowtouch.Out.AfterClick
+import com.droiddeck.wowtouch.Out.Button
+import com.droiddeck.wowtouch.Out.MoveBy
+import com.droiddeck.wowtouch.Out.MoveTo
+import com.droiddeck.wowtouch.Out.Wheel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
