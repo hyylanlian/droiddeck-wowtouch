@@ -341,6 +341,8 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
     private var steamController: SteamControllerBle? = null
     private var onScreenControls: OnScreenControls? = null
     private var bottomInputControls: OnScreenControls? = null
+    /** The WoW touch overlay, when this session runs a WoW client; it owns the screen's touch controls while it is up. */
+    private var wowTouch: com.droiddeck.wowtouch.WowTouchHost.Session? = null
     private var primaryInputLayout: com.droiddeck.launcher.input.SavedInputLayout? = null
     private var secondaryInputLayout by mutableStateOf<com.droiddeck.launcher.input.SavedInputLayout?>(null)
     private var steamTouchControls: com.droiddeck.launcher.input.SteamTouchControls? = null
@@ -1074,6 +1076,15 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
             }
             root.addView(controls)
         }
+        wowTouch = com.droiddeck.wowtouch.WowTouchHost.attach(
+            this, root, surfaceView, bridge,
+            SessionState.program, SessionState.programArgs,
+            showKeyboard = ::showPrimaryKeyboard,
+            hideKeyboard = ::hidePrimaryKeyboard,
+            typeText = WaylandCompositor::textInputCommit,
+            openQuickMenu = { inputOutput.command(InputCommand.QUICK_ACCESS) },
+            onActive = { updateOnScreenControls() },
+        )
         keyboard = KeyboardHost(this, sendKeyEvent = ::dispatchImeKeyEvent, sendText = WaylandCompositor::textInputCommit).also { host ->
             host.onImeChanged = ::onPrimaryImeChanged
             root.addView(host)
@@ -6443,6 +6454,14 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
             if (column.visibility != shown) { unfoldedPanel?.releaseAll(); unfoldedDeckSurface?.releaseInputs(); column.visibility = shown }
         }
         val controls = onScreenControls ?: return
+        // The WoW overlay takes every finger the game's controls need: the app's own pad must not listen underneath it.
+        if (wowTouch != null) {
+            onScreenButtonsVisible = false
+            controls.releaseAll()
+            if (controls.visibility != View.GONE) controls.visibility = View.GONE
+            bottomInputControls?.takeIf { it.visibility == View.VISIBLE }?.let { it.releaseAll(); it.visibility = View.GONE }
+            return
+        }
         fun showPinned() {
             controls.setPinnedOnly(true)
             val pinned = controls.hasPinned && !pipUi && !inputSettingsOpen
@@ -7816,6 +7835,8 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
     }
 
     override fun onDestroy() {
+        wowTouch?.detach()
+        wowTouch = null
         com.droiddeck.launcher.agent.AgentDrawer.detach(agentDrawerHost)
         com.droiddeck.launcher.power.PowerManager.setTargetListener {}
         releaseFreezeHold()

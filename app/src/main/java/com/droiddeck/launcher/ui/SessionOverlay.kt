@@ -38,6 +38,7 @@ import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.DesktopWindows
 import androidx.compose.material.icons.outlined.Keyboard
@@ -198,6 +199,7 @@ internal val SessionDrawerPage.title: Int get() = when (this) {
     SessionDrawerPage.POWER -> R.string.drawer_page_power
     SessionDrawerPage.FRAMEGEN -> R.string.frame_gen_title
     SessionDrawerPage.VR -> R.string.drawer_page_vr
+    SessionDrawerPage.WOW -> R.string.wowtouch_title
     SessionDrawerPage.EFFECTS -> R.string.drawer_page_effects
     SessionDrawerPage.GAMES -> R.string.drawer_page_game
     SessionDrawerPage.ACHIEVEMENTS -> R.string.achievements_title
@@ -213,6 +215,7 @@ internal val SessionDrawerPage.icon get() = when (this) {
     SessionDrawerPage.POWER -> Icons.Outlined.Bolt
     SessionDrawerPage.FRAMEGEN -> Icons.Outlined.Layers
     SessionDrawerPage.VR -> VrHeadsetIcon
+    SessionDrawerPage.WOW -> Icons.Outlined.TouchApp
     SessionDrawerPage.EFFECTS -> Icons.Outlined.AutoFixHigh
     SessionDrawerPage.GAMES -> Icons.Outlined.Layers
     SessionDrawerPage.ACHIEVEMENTS -> Icons.Outlined.EmojiEvents
@@ -743,6 +746,7 @@ internal fun SessionDrawer(open: Boolean, requestedPage: SessionDrawerPage, cont
                         SessionDrawerPage.EFFECTS -> ScreenEffectsGroup(host, a, track)
                         SessionDrawerPage.GAMES -> DrawerGamePage(host, a, track)
                         SessionDrawerPage.VR -> DrawerVrPage(host, a, glasses, glassesSettings, track)
+                        SessionDrawerPage.WOW -> com.droiddeck.wowtouch.WowTouchSettingsPage(host, track)
                         SessionDrawerPage.SESSION -> DrawerSessionPage(host, a, track) { app ->
                             host.open = null
                             if (a.secondScreenDisplays.isEmpty()) a.onLaunchAndroidApp(app, null) else appToChooseDisplay = app

@@ -16,6 +16,7 @@ internal enum class SessionDrawerPage(val firstControl: String) {
     EFFECTS("section-effects-look"),
     GAMES("section-game-profile"),
     VR("section-vr-steamvr"),
+    WOW("section-wow-touch"),
     SESSION("pause"),
     MORE("more-edit"),
     ACHIEVEMENTS("achievements"),
@@ -79,17 +80,25 @@ internal object DrawerPages {
     fun isDefault() = order == defaultOrder && hidden.isEmpty()
 }
 
+/** [hasWow]: a WoW client is what this session runs, so its touch overlay's settings page is on offer. */
 internal fun offeredDrawerPages(
     hasAchievements: Boolean = false, hasAgent: Boolean = com.droiddeck.launcher.agent.AgentTab.shown,
+    hasWow: Boolean = com.droiddeck.wowtouch.WowTouchTargets.launched(
+        com.droiddeck.launcher.session.SessionState.program, com.droiddeck.launcher.session.SessionState.programArgs,
+    ),
 ): List<SessionDrawerPage> =
     DrawerPages.order.filter {
         (hasAchievements || it != SessionDrawerPage.ACHIEVEMENTS) &&
-            (hasAgent || it != SessionDrawerPage.AGENT)
+            (hasAgent || it != SessionDrawerPage.AGENT) &&
+            (hasWow || it != SessionDrawerPage.WOW)
     }
 
 internal fun sessionDrawerPages(
     hasAchievements: Boolean = false, hasAgent: Boolean = com.droiddeck.launcher.agent.AgentTab.shown,
-): List<SessionDrawerPage> = offeredDrawerPages(hasAchievements, hasAgent).filter { it !in DrawerPages.hidden }
+    hasWow: Boolean = com.droiddeck.wowtouch.WowTouchTargets.launched(
+        com.droiddeck.launcher.session.SessionState.program, com.droiddeck.launcher.session.SessionState.programArgs,
+    ),
+): List<SessionDrawerPage> = offeredDrawerPages(hasAchievements, hasAgent, hasWow).filter { it !in DrawerPages.hidden }
 
 /** The pages shown as tabs: everything up to and including the More tab. */
 internal fun List<SessionDrawerPage>.strip(): List<SessionDrawerPage> {
