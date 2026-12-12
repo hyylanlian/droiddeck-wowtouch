@@ -1,0 +1,47 @@
+name: Publish the WoW touch APK
+
+# The build's APK artifact is only reachable through the API, which is slow from some networks. This copies the artifact of
+# the latest Build APK run onto a release, where the public release URL serves it.
+on:
+  workflow_run:
+    workflows: ["Build APK"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download the build's APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: droiddeck-apk
+          path: out
+          run-id: ${{ github.event.workflow_run.id || '' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+      - name: Find the APK
+        id: apk
+        run: |
+          set -euo pipefail
+          file=$(find out -name '*.apk' | head -1)
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+          echo "name=$(basename "$file")" >> "$GITHUB_OUTPUT"
+          ls -l "$file"
+      - name: Publish it as a release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FILE: ${{ steps.apk.outputs.file }}
+          NAME: ${{ steps.apk.outputs.name }}
+        run: |
+          set -euo pipefail
+          tag=wowtouch-apk
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "WoW touch APK" \
+              --notes "DroidDeck with the ForeverGo WoW touch overlay, built from $GITHUB_SHA." --latest=false
+          gh release upload "$tag" "$FILE#$NAME" --repo "$GITHUB_REPOSITORY" --clobber
