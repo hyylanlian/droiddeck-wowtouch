@@ -64,7 +64,7 @@ object WowTouchHost {
             active = on
             WowTouchLayer.interactive = on
             if (!on) sink.releaseAll()
-            if (on) Log.i(TAG, if (beacon) "WoW session live (beacon)" else "WoW window in front (agent)")
+            if (on) Diag.i(TAG, if (beacon) "WoW session live (beacon)" else "WoW window in front (agent)")
             onActive(on)
         }
 
@@ -106,12 +106,13 @@ object WowTouchHost {
         openQuickMenu: () -> Unit,
         onActive: (Boolean) -> Unit,
     ): Session? {
+        Diag.open(context)
         val addOns = runCatching { WowTouchTargets.resolve(context, program, args) }.getOrElse {
-            Log.w(TAG, "target lookup failed", it)
+            Diag.w(TAG, "target lookup failed", it)
             return null
         }
         if (addOns.isEmpty()) {
-            Log.i(TAG, "no WoW client for program=$program args=$args")
+            Diag.i(TAG, "no WoW client for program=$program args=$args")
             return null
         }
 
@@ -127,7 +128,7 @@ object WowTouchHost {
         pool.execute {
             addOns.forEach { WowTouchFiles.sync(appContext, it, touch = true, mode = mode, pads = pads) }
         }
-        Log.i(TAG, "overlay armed for ${addOns.joinToString { it.path }}")
+        Diag.i(TAG, "overlay armed for ${addOns.joinToString { it.path }}")
         return session
     }
 }

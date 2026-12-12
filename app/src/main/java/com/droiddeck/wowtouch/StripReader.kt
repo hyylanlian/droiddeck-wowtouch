@@ -68,14 +68,14 @@ object StripReader {
     private val deliver = Runnable {
         if (!armed) return@Runnable
         val bits = pending
-        Log.d(TAG, "bits=${if (bits == NONE) "null" else Integer.toHexString(bits)}")
+        Diag.d(TAG, "bits=${if (bits == NONE) "null" else Integer.toHexString(bits)}")
         TouchSession.onBeacon(if (bits == NONE) null else bits)
     }
 
     private val deliverUi = Runnable {
         if (!armed) return@Runnable
         val ui = pendingUi
-        Log.d(TAG, "ui=$ui")
+        Diag.d(TAG, "ui=$ui")
         TouchSession.onBeaconUi(ui)
     }
 
@@ -143,7 +143,7 @@ object StripReader {
 
     private fun failed(why: String) {
         if (++failures < FAILURES_MAX) return
-        if (!warned) Log.w(TAG, "beacon strip unreadable ($why); the overlay stays up without the addon's UI state")
+        if (!warned) Diag.w(TAG, "beacon strip unreadable ($why); the overlay stays up without the addon's UI state")
         warned = true
         disarm()
     }
