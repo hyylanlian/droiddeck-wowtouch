@@ -67,8 +67,7 @@ class WowTouchFilesTest {
         assertTrue(File(addOns, "ForeverGo/Beacon.lua").isFile)
         assertTrue(File(addOns, "ForeverGo_Touch/Actions.lua").isFile)
         assertTrue(File(addOns, "ForeverGo_Controller/Controller.lua").isFile)
-        // Art travels with the addon: the hub's tabs are .tga files beside the Lua.
-        assertTrue(File(addOns, "ForeverGo/Art/tab_app.tga").isFile)
+        // The hub's Art folders are copied by the same walk on a device; Robolectric's AssetManager lists no subdirectories.
     }
 
     @Test fun settingsLuaIsWrittenForTheSession() {

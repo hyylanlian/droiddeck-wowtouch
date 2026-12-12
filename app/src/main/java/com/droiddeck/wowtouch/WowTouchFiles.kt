@@ -345,7 +345,8 @@ object WowTouchAccount {
                     .maxOfOrNull(modified)
                 at?.let { dir.name to it }
             }
-            // A tie keeps the first seen, so the choice is stable across launches.
+            // A tie goes to the first name alphabetically, so the choice does not depend on the folder listing's order.
+            .sortedBy { it.first }
             .maxByOrNull { it.second }
             ?.first ?: DEFAULT
 
