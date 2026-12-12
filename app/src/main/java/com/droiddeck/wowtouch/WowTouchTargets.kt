@@ -75,18 +75,34 @@ object WowTouchTargets {
         program == BattleNet.PROGRAM || program == com.droiddeck.launcher.session.NoSteamLaunch.PROTON_RUN
 
     /**
-     * Every WoW client installed under the Battle.net prefix. The launcher's own install list answers first; a bounded walk
-     * of the prefix finds a client it does not list yet (one copied in by hand). Never throws.
+     * Every WoW client installed under the Battle.net prefix, on whatever drive it was put on. The launcher's own install
+     * list answers first, since Battle.net writes the folder it really used (`D:\World of Warcraft` is a normal choice);
+     * the usual spots on every mapped drive and a bounded walk of C: then find a client the list does not carry. Never throws.
      */
     fun launcherClients(context: Context): List<File> {
         val found = LinkedHashSet<File>()
         runCatching {
             BattleNet.games(context).filter { it.title.flavor != null }.forEach { found += addOnsIn(it.folder) }
         }.onFailure { Log.w(TAG, "Battle.net installs unreadable", it) }
+        for (letter in driveLetters(context)) {
+            for (folder in INSTALL_FOLDERS) {
+                val windowsPath = if (folder.isEmpty()) "$letter:\\World of Warcraft" else "$letter:\\$folder\\World of Warcraft"
+                val dir = runCatching { BattleNet.hostFolder(context, windowsPath) }.getOrNull() ?: continue
+                found += addOnsIn(dir)
+            }
+        }
         runCatching { walk(File(BattleNet.prefix(context), "pfx/drive_c"), 0, found) }
             .onFailure { Log.w(TAG, "prefix walk failed", it) }
         return found.toList()
     }
+
+    /** Drives the prefix maps, as lower-case letters: `c:`..`y:`, never `z:` (the runtime root, which is not walked). */
+    internal fun driveLetters(context: Context): List<String> =
+        File(BattleNet.prefix(context), "pfx/dosdevices").listFiles().orEmpty()
+            .mapNotNull { file -> file.name.takeIf { it.length == 2 && it[1] == ':' }?.take(1)?.lowercase() }
+            .filter { it != "z" }
+            .distinct()
+            .sorted()
 
     /** Adds the AddOns folders under [dir], down to [WALK_DEPTH]; a client's own folder is not searched deeper. */
     private fun walk(dir: File, depth: Int, into: MutableSet<File>) {
@@ -118,4 +134,7 @@ object WowTouchTargets {
 
     /** How deep the prefix walk looks for a client folder: `drive_c/Program Files (x86)/World of Warcraft`. */
     private const val WALK_DEPTH = 3
+
+    /** Where Battle.net puts a client when its default is taken: the drive root, then the folders it usually picks. */
+    private val INSTALL_FOLDERS = listOf("", "Program Files", "Program Files (x86)", "Games", "Battle.net", "Blizzard")
 }
