@@ -18,11 +18,12 @@ object WowTouchTargets {
     /** Every flavor folder a WoW install can carry; [_forever_] is the Forever client this overlay is built for. */
     val FLAVORS = listOf("_retail_", "_forever_", "_classic_", "_classic_era_", "_anniversary_")
 
-    /** The AddOns folders directly in [dir] or in one of its flavor folders. */
+    /** The AddOns folders directly in [dir] or in one of its flavor folders, canonical, so the same client dedupes. */
     fun addOnsIn(dir: File): List<File> =
         (listOf(dir) + FLAVORS.map { File(dir, it) })
             .map { File(it, "Interface/AddOns") }
             .filter(File::isDirectory)
+            .mapNotNull { runCatching { it.canonicalFile }.getOrNull() }
 
     /**
      * AddOns folders of a WoW executable started by its own path: the executable's folder and up to [LEVELS] parents, so an
