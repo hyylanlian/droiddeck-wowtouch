@@ -21,6 +21,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 object WowTouchHost {
     private const val TAG = "WowTouchHost"
 
+    /** How often the focused window is asked whether the game has the screen; the beacon itself pushes its changes. */
+    private const val POLL_MS = 700L
+
     private val pool by lazy { Executors.newSingleThreadExecutor { Thread(it, "wow-touch-sync").apply { isDaemon = true } } }
 
     class Session internal constructor(
@@ -35,26 +38,46 @@ object WowTouchHost {
         var active = false
             private set
 
-        /** Reads the session out of the game: the launcher is up first, and the game's own beacon starts the overlay. */
+        private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        private val poll = object : Runnable {
+            override fun run() {
+                if (closed.get()) return
+                sync()
+                handler.postDelayed(this, POLL_MS)
+            }
+        }
+
+        /** Reads the session out of the game: the launcher is up first, and the game's own window starts the overlay. */
         internal fun follow() {
             unlisten = TouchSession.listen { sync() }
             sync()
+            handler.postDelayed(poll, POLL_MS)
         }
 
         private fun sync() {
-            val on = TouchSession.attached && TouchSession.beacon?.session == true
+            // The addon's beacon is the authority. The agent's view of the focused window is the fallback: a game whose strip
+            // cannot be read (an HDR surface, a copy that keeps failing) still gets the controls, only without its UI state.
+            val beacon = TouchSession.beacon?.session == true
+            val window = !beacon && wowWindowInFront()
+            val on = TouchSession.attached && (beacon || window)
             if (on == active) return
             active = on
             WowTouchLayer.interactive = on
             if (!on) sink.releaseAll()
+            if (on) Log.i(TAG, if (beacon) "WoW session live (beacon)" else "WoW window in front (agent)")
             onActive(on)
         }
+
+        private fun wowWindowInFront() = runCatching {
+            com.droiddeck.launcher.ui.WowChat.isWow(com.droiddeck.launcher.agent.AgentGuest.gameProgram)
+        }.getOrDefault(false)
 
         /** Back to a plain session: lets the sticks and buttons go, saves in-game edits, drops the addons' watchers. */
         fun detach() {
             if (!closed.compareAndSet(false, true)) return
             unlisten?.invoke()
             unlisten = null
+            handler.removeCallbacks(poll)
             WowTouchLayer.interactive = false
             // A dirty hub would lose the last edits when the game is killed, so ask for a reload first.
             TouchSession.saveThenStop {
