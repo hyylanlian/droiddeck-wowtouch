@@ -31,6 +31,19 @@ object WowTouchLayer {
     var root: View? = null
         private set
 
+    /**
+     * Whether the layer takes fingers at all. Battle.net starts as a session of its own and the game only appears once its
+     * window has the screen and the addon's beacon is live, so until then every finger belongs to the launcher.
+     */
+    var interactive = false
+        set(value) {
+            field = value
+            val layer = root as? Layer ?: return
+            layer.interactive = value
+            // Nothing of this layer may show over the launcher: the mask would be a black bar and the controls inert rings.
+            layer.visibility = if (value) View.VISIBLE else View.GONE
+        }
+
     /** Builds the layer into [host] and starts the session on [sink]. [surfaceView] is the game's picture, read for the beacon. */
     fun attach(host: FrameLayout, surfaceView: SurfaceView, sink: TouchSink, typeText: (String) -> Unit, openQuickMenu: () -> Unit) {
         val context = host.context
@@ -48,6 +61,8 @@ object WowTouchLayer {
         // The game draws the strip in its own 1920×1080 scene space, which the layer scales from.
         layer.xWidth = InputSpace.WIDTH
         layer.xHeight = InputSpace.HEIGHT
+        layer.interactive = interactive
+        layer.visibility = if (interactive) View.VISIBLE else View.GONE
         layer.addView(layer.beaconMask)
         layer.shield = View(context).apply { visibility = View.INVISIBLE; setOnTouchListener { _, _ -> true } }
         layer.addView(layer.shield)
@@ -228,6 +243,9 @@ object WowTouchLayer {
         /** px the host is lifted over the keyboard. XServerScreen hands touches over in unlifted coordinates. */
         var pan = 0f
 
+        /** False while no WoW session is live: the fingers are the launcher's and this layer must not see them. */
+        var interactive = false
+
         /** Keyboard plug: the activity lists keyboard|keyboardHidden in configChanges, so the view must re-read it. */
         var onConfig: (() -> Unit)? = null
 
@@ -237,6 +255,7 @@ object WowTouchLayer {
         }
 
         override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+            if (!interactive) return false
             if (pan == 0f) return dispatchShielded(ev)
             ev.offsetLocation(0f, pan)
             try {

@@ -343,6 +343,8 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
     private var bottomInputControls: OnScreenControls? = null
     /** The WoW touch overlay, when this session runs a WoW client; it owns the screen's touch controls while it is up. */
     private var wowTouch: com.droiddeck.wowtouch.WowTouchHost.Session? = null
+    /** The overlay is live: a WoW session's beacon is on screen, so its controls take the fingers instead of ours. */
+    private var wowTouchActive by mutableStateOf(false)
     private var primaryInputLayout: com.droiddeck.launcher.input.SavedInputLayout? = null
     private var secondaryInputLayout by mutableStateOf<com.droiddeck.launcher.input.SavedInputLayout?>(null)
     private var steamTouchControls: com.droiddeck.launcher.input.SteamTouchControls? = null
@@ -1083,7 +1085,10 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
             hideKeyboard = ::hidePrimaryKeyboard,
             typeText = WaylandCompositor::textInputCommit,
             openQuickMenu = { inputOutput.command(InputCommand.QUICK_ACCESS) },
-            onActive = { updateOnScreenControls() },
+            onActive = { active ->
+                wowTouchActive = active
+                updateOnScreenControls()
+            },
         )
         keyboard = KeyboardHost(this, sendKeyEvent = ::dispatchImeKeyEvent, sendText = WaylandCompositor::textInputCommit).also { host ->
             host.onImeChanged = ::onPrimaryImeChanged
@@ -1925,7 +1930,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
     ) {
         SessionDrawer(drawerOpen || (docked && drawerPinned), drawerPage, drawerControllerActive, onPageChange = { drawerPage = it }, docked = docked,
             backRequest = drawerBackRequests, onLayerChange = { drawerLayerOpen = it }, a = DrawerActions(
-            wowTouch = wowTouch != null,
+            wowTouch = wowTouchActive,
             steam = SessionState.mode == SessionService.MODE_STEAM,
             desktop = SessionState.mode == SessionService.MODE_DESKTOP,
             systemPowerVr = com.droiddeck.launcher.gpu.SystemVulkanDriver.usesDefault(
@@ -4266,7 +4271,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
             if (fromController && (event.keyCode == KeyEvent.KEYCODE_BUTTON_L1 || event.keyCode == KeyEvent.KEYCODE_BUTTON_R1)) {
                 if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
                     // The bumpers walk the tabs on the strip; a page kept inside More counts as the More tab.
-                    val pages = sessionDrawerPages(achievementsInFront != null, hasWow = wowTouch != null)
+                    val pages = sessionDrawerPages(achievementsInFront != null, hasWow = wowTouchActive)
                     drawerPage = pages.strip().step(pages.tabFor(drawerPage), if (event.keyCode == KeyEvent.KEYCODE_BUTTON_R1) 1 else -1)
                     releaseDrawerDirection()
                 }
@@ -6456,7 +6461,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         }
         val controls = onScreenControls ?: return
         // The WoW overlay takes every finger the game's controls need: the app's own pad must not listen underneath it.
-        if (wowTouch != null) {
+        if (wowTouchActive) {
             onScreenButtonsVisible = false
             controls.releaseAll()
             if (controls.visibility != View.GONE) controls.visibility = View.GONE
@@ -7838,6 +7843,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
     override fun onDestroy() {
         wowTouch?.detach()
         wowTouch = null
+        wowTouchActive = false
         com.droiddeck.launcher.agent.AgentDrawer.detach(agentDrawerHost)
         com.droiddeck.launcher.power.PowerManager.setTargetListener {}
         releaseFreezeHold()

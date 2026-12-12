@@ -23,12 +23,39 @@ object WowTouchHost {
 
     private val pool by lazy { Executors.newSingleThreadExecutor { Thread(it, "wow-touch-sync").apply { isDaemon = true } } }
 
-    class Session internal constructor(private val layer: View, private val onActive: (Boolean) -> Unit) {
+    class Session internal constructor(
+        private val layer: View,
+        private val sink: TouchSink,
+        private val onActive: (Boolean) -> Unit,
+    ) {
         private val closed = AtomicBoolean(false)
+        private var unlisten: (() -> Unit)? = null
+
+        /** True while a WoW session is live: the addon's beacon says so, and only then do the fingers belong to this layer. */
+        var active = false
+            private set
+
+        /** Reads the session out of the game: the launcher is up first, and the game's own beacon starts the overlay. */
+        internal fun follow() {
+            unlisten = TouchSession.listen { sync() }
+            sync()
+        }
+
+        private fun sync() {
+            val on = TouchSession.attached && TouchSession.beacon?.session == true
+            if (on == active) return
+            active = on
+            WowTouchLayer.interactive = on
+            if (!on) sink.releaseAll()
+            onActive(on)
+        }
 
         /** Back to a plain session: lets the sticks and buttons go, saves in-game edits, drops the addons' watchers. */
         fun detach() {
             if (!closed.compareAndSet(false, true)) return
+            unlisten?.invoke()
+            unlisten = null
+            WowTouchLayer.interactive = false
             // A dirty hub would lose the last edits when the game is killed, so ask for a reload first.
             TouchSession.saveThenStop {
                 (layer.parent as? ViewGroup)?.removeView(layer)
@@ -60,12 +87,16 @@ object WowTouchHost {
             Log.w(TAG, "target lookup failed", it)
             return null
         }
-        if (addOns.isEmpty()) return null
+        if (addOns.isEmpty()) {
+            Log.i(TAG, "no WoW client for program=$program args=$args")
+            return null
+        }
 
         val sink = DroidDeckTouchSink(padBridge, surfaceView, showKeyboard, hideKeyboard)
         WowTouchLayer.attach(root, surfaceView, sink, typeText, openQuickMenu)
         val layer = WowTouchLayer.root ?: return null
-        onActive(true)
+        val session = Session(layer, sink, onActive)
+        session.follow()
 
         val pads = InputDevice.getDeviceIds().count { PadBridge.isFromController(InputDevice.getDevice(it)) }
         val mode = sessionMode(TouchSettings.uiMode(context), TouchSettings.bool(context, TouchOption.PAD_HANDOFF), pads)
@@ -73,7 +104,7 @@ object WowTouchHost {
         pool.execute {
             addOns.forEach { WowTouchFiles.sync(appContext, it, touch = true, mode = mode, pads = pads) }
         }
-        Log.i(TAG, "overlay up for ${addOns.joinToString { it.path }}")
-        return Session(layer, onActive)
+        Log.i(TAG, "overlay armed for ${addOns.joinToString { it.path }}")
+        return session
     }
 }
