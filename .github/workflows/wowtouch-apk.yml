@@ -1,7 +1,8 @@
 name: Publish the WoW touch APK
 
 # The build's APK artifact is only reachable through the API, which is slow from some networks. This copies the artifact of
-# the latest Build APK run onto a release, where the public release URL serves it.
+# the latest Build APK run onto a release, where the public release URL serves it. The build's own conclusion may be a
+# failure from the signing jobs, which need secrets this repository does not carry; the APK artifact is what matters here.
 on:
   workflow_run:
     workflows: ["Build APK"]
@@ -14,15 +15,28 @@ permissions:
 
 jobs:
   publish:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion != 'cancelled'
     runs-on: ubuntu-24.04
     steps:
+      - name: Resolve the run that built the APK
+        id: run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?status=completed&per_page=20" \
+              --jq '[.workflow_runs[] | select(.conclusion != "cancelled")][0].id')
+          else
+            id=${{ github.event.workflow_run.id }}
+          fi
+          echo "id=$id" >> "$GITHUB_OUTPUT"
       - name: Download the build's APK artifact
         uses: actions/download-artifact@v4
         with:
           name: droiddeck-apk
           path: out
-          run-id: ${{ github.event.workflow_run.id || '' }}
+          run-id: ${{ steps.run.outputs.id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
       - name: Find the APK
