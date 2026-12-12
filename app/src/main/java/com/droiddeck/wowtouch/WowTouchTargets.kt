@@ -93,14 +93,16 @@ object WowTouchTargets {
         }
         runCatching { walk(File(BattleNet.prefix(context), "pfx/drive_c"), 0, found) }
             .onFailure { Log.w(TAG, "prefix walk failed", it) }
+        // The stores put their installs in the guest's own tree (`Z:\root\Games\Stores\…`), which no drive walk reaches.
+        runCatching { walk(File(com.droiddeck.launcher.runtime.LinuxRuntime.rootDir(context), STORE_GAMES), 0, found) }
+            .onFailure { Log.w(TAG, "store games walk failed", it) }
         return found.toList()
     }
 
-    /** Drives the prefix maps, as lower-case letters: `c:`..`y:`, never `z:` (the runtime root, which is not walked). */
+    /** Drives the prefix maps, as lower-case letters; `z:` is the runtime root, so it is only ever probed, never walked. */
     internal fun driveLetters(context: Context): List<String> =
         File(BattleNet.prefix(context), "pfx/dosdevices").listFiles().orEmpty()
             .mapNotNull { file -> file.name.takeIf { it.length == 2 && it[1] == ':' }?.take(1)?.lowercase() }
-            .filter { it != "z" }
             .distinct()
             .sorted()
 
@@ -137,4 +139,10 @@ object WowTouchTargets {
 
     /** Where Battle.net puts a client when its default is taken: the drive root, then the folders it usually picks. */
     private val INSTALL_FOLDERS = listOf("", "Program Files", "Program Files (x86)", "Games", "Battle.net", "Blizzard")
+
+    /**
+     * The stores' own tree, under the runtime root: `Z:\root\Games\Stores\<store>\<game>`, which is where DroidDeck's store
+     * installs land (the reported default for World of Warcraft is `Z:\root\Games\Stores\Battle.net\World of Warcraft`).
+     */
+    private const val STORE_GAMES = "root/Games/Stores"
 }
