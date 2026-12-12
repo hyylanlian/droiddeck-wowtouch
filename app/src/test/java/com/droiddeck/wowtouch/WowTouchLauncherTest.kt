@@ -3,6 +3,7 @@ package com.droiddeck.wowtouch
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.droiddeck.launcher.runtime.BattleNet
+import com.droiddeck.launcher.runtime.LinuxRuntime
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -20,12 +21,19 @@ import org.robolectric.annotation.Config
 class WowTouchLauncherTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
+    private val stores = File(LinuxRuntime.rootDir(context), "root/Games/Stores")
+
     @org.junit.Before fun clean() {
         File(BattleNet.prefix(context), "pfx").deleteRecursively()
+        stores.deleteRecursively()
     }
 
     private fun client(flavor: String): File =
         File(BattleNet.prefix(context), "pfx/drive_c/Program Files (x86)/World of Warcraft/$flavor/Interface/AddOns")
+
+    /** The stores' own tree: `Z:\root\Games\Stores\Battle.net\World of Warcraft\_forever_`. */
+    private fun storeClient(flavor: String): File =
+        File(stores, "Battle.net/World of Warcraft/$flavor/Interface/AddOns")
 
     @Test fun findsEveryClientUnderThePrefix() {
         val forever = client("_forever_").apply { mkdirs() }
@@ -33,6 +41,19 @@ class WowTouchLauncherTest {
 
         assertEquals(setOf(forever.canonicalPath, retail.canonicalPath), WowTouchTargets.launcherClients(context).map { it.canonicalPath }.toSet())
         assertTrue(WowTouchTargets.resolve(context, BattleNet.PROGRAM, emptyList()).isNotEmpty())
+    }
+
+    @Test fun aSessionWithNoProgramStillFindsThePrefix() {
+        val forever = client("_forever_").apply { mkdirs() }
+
+        assertEquals(listOf(forever.canonicalPath), WowTouchTargets.resolve(context, null, emptyList()).map { it.canonicalPath })
+    }
+
+    @Test fun aClientInTheStoreTreeIsFound() {
+        val forever = storeClient("_forever_").apply { mkdirs() }
+
+        assertEquals(listOf(forever.canonicalPath), WowTouchTargets.launcherClients(context).map { it.canonicalPath })
+        assertTrue(WowTouchTargets.resolve(context, null, emptyList()).isNotEmpty())
     }
 
     @Test fun aLauncherWithoutAClientFindsNothing() {

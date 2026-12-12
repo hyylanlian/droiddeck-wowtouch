@@ -65,15 +65,12 @@ object WowTouchTargets {
                 }.forEach { out += it.addOns }
             }
         }
-        // Battle.net runs as a session of its own and starts the game itself, so the launch arguments may name nothing: the
-        // clients under its prefix are the ones that can appear, and the beacon decides when one has.
-        if (out.isEmpty() && launcher(program, args)) out += launcherClients(context)
+        // A launcher session carries no client of its own — Battle.net starts the game itself and the launch arguments may
+        // name nothing at all — so whenever nothing was found, the installs on disk are what can still appear. The beacon
+        // decides when one has, and a session that really is not WoW finds nothing here.
+        if (out.isEmpty()) out += launcherClients(context)
         return out.toList()
     }
-
-    /** A Battle.net session, or the Proton launcher it runs the client through. */
-    private fun launcher(program: String?, args: List<String>) =
-        program == BattleNet.PROGRAM || program == com.droiddeck.launcher.session.NoSteamLaunch.PROTON_RUN
 
     /**
      * Every WoW client installed under the Battle.net prefix, on whatever drive it was put on. The launcher's own install
@@ -82,8 +79,12 @@ object WowTouchTargets {
      */
     fun launcherClients(context: Context): List<File> {
         val found = LinkedHashSet<File>()
+        val stores = File(com.droiddeck.launcher.runtime.LinuxRuntime.rootDir(context), STORE_GAMES)
+        Diag.i(TAG, "probe prefix=${BattleNet.prefix(context)} stores=$stores drives=${driveLetters(context)}")
         runCatching {
-            BattleNet.games(context).filter { it.title.flavor != null }.forEach { found += addOnsIn(it.folder) }
+            val installs = BattleNet.games(context).filter { it.title.flavor != null }
+            Diag.i(TAG, "Battle.net lists ${installs.size} WoW installs: ${installs.joinToString { "${it.title.code}=${it.folder}" }}")
+            installs.forEach { found += addOnsIn(it.folder) }
         }.onFailure { Log.w(TAG, "Battle.net installs unreadable", it) }
         for (letter in driveLetters(context)) {
             for (folder in INSTALL_FOLDERS) {
@@ -95,8 +96,9 @@ object WowTouchTargets {
         runCatching { walk(File(BattleNet.prefix(context), "pfx/drive_c"), 0, found) }
             .onFailure { Log.w(TAG, "prefix walk failed", it) }
         // The stores put their installs in the guest's own tree (`Z:\root\Games\Stores\…`), which no drive walk reaches.
-        runCatching { walk(File(com.droiddeck.launcher.runtime.LinuxRuntime.rootDir(context), STORE_GAMES), 0, found) }
+        runCatching { walk(stores, 0, found) }
             .onFailure { Log.w(TAG, "store games walk failed", it) }
+        Diag.i(TAG, "probe found ${found.size}: ${found.joinToString { it.path }}")
         return found.toList()
     }
 
