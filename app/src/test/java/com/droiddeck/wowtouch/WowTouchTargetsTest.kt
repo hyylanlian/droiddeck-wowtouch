@@ -53,22 +53,13 @@ class WowTouchTargetsTest {
         assertNull(WowTouchTargets.titleOf(BattleNet.PROGRAM, listOf("launch")))
     }
 
-    @Test fun launchedDrawsTheLineForTheDrawer() {
-        assertTrue(WowTouchTargets.launched(BattleNet.PROGRAM, listOf("launch", "WoWF")))
-        val flavor = dir()
-        addOns(flavor, "_forever_")
-        File(flavor, "Wow.exe").writeText("")
-        assertTrue(WowTouchTargets.launched(File(flavor, "Wow.exe").path, emptyList()))
-        assertFalse(WowTouchTargets.launched("/usr/bin/firefox", emptyList()))
-        assertFalse(WowTouchTargets.launched(null, emptyList()))
-    }
 }
 
 class WowTouchAccountTest {
     private fun wtf(): File = Files.createTempDirectory("wtf").toFile()
 
     private fun saved(wtf: File, account: String, name: String = TouchKeySync.FILE): File =
-        File(wtf, "Account/$account/SavedVariables").apply { mkdirs() }.resolve(name)
+        File(wtf, "Account/$account/SavedVariables").apply { mkdirs() }.resolve(name).apply { writeText("ForeverGoDB = {}") }
 
     /** The newest ForeverGo file names the account, whichever of its SavedVariables names it was written under. */
     @Test fun newestAccountWins() {

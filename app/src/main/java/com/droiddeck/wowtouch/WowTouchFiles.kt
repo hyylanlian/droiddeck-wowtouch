@@ -81,6 +81,8 @@ object WowTouchFiles {
         val children = context.assets.list(path)
         if (!children.isNullOrEmpty()) return to.mkdirs().let { children.forEach { copyAsset(context, "$path/$it", File(to, it)) } }
 
+        // A listing may hand back a nested name without its folder, so the parent is made here rather than left to it.
+        to.parentFile?.mkdirs()
         context.assets.open(path).use { input -> to.outputStream().use { input.copyTo(it) } }
     }
 

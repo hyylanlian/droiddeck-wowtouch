@@ -65,12 +65,6 @@ object WowTouchTargets {
         return out.toList()
     }
 
-    /**
-     * Whether this session is a WoW one at all, without touching the disk's Battle.net bookkeeping: a Battle.net launch of a
-     * WoW product, or a client started by its own path. Cheap enough for the drawer to ask on every recomposition.
-     */
-    fun launched(program: String?, args: List<String>): Boolean = titleOf(program, args) != null || resolve(program).isNotEmpty()
-
     /** The Battle.net title the session launches, from `launch <code>` in [args]; null when [program] is not its launcher. */
     fun titleOf(program: String?, args: List<String>): BattleNet.Title? {
         if (program != BattleNet.PROGRAM) return null

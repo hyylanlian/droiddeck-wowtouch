@@ -1,7 +1,6 @@
 package com.droiddeck.wowtouch
 
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
@@ -173,7 +172,7 @@ object StripReader {
         var out = 0
         for (i in 0 until BeaconCodec.CELLS) {
             val px = pixels[base + CELL_PX * i + CELL_PX / 2]
-            if (Color.red(px) + Color.green(px) + Color.blue(px) > WHITE_SUM) out = out or (1 shl i)
+            if (red(px) + green(px) + blue(px) > WHITE_SUM) out = out or (1 shl i)
         }
         return out
     }
@@ -186,8 +185,8 @@ object StripReader {
         var changed = false
         for (i in 0 until BeaconV2.CELLS) {
             val px = pixels[base + CELL_PX * (BeaconV2.FIRST_CELL + i) + CELL_PX / 2]
-            val cell = (if (Color.red(px) > CHANNEL_ON) 4 else 0) or (if (Color.green(px) > CHANNEL_ON) 2 else 0) or
-                (if (Color.blue(px) > CHANNEL_ON) 1 else 0)
+            val cell = (if (red(px) > CHANNEL_ON) 4 else 0) or (if (green(px) > CHANNEL_ON) 2 else 0) or
+                (if (blue(px) > CHANNEL_ON) 1 else 0)
             if (into[i] != cell) changed = true
             into[i] = cell
         }
@@ -199,6 +198,11 @@ object StripReader {
 
     /** The v1 payload a strip row holds, or null when it holds no valid beacon. Pure, unit tested. */
     internal fun sample(pixels: IntArray, width: Int, row: Int = ROW): Int? = decode(mask(pixels, width, row))
+
+    // ARGB channels by shift, not android.graphics.Color: the decoding stays pure JVM so the tests need no Android runtime.
+    private fun red(px: Int) = px shr 16 and 0xFF
+    private fun green(px: Int) = px shr 8 and 0xFF
+    private fun blue(px: Int) = px and 0xFF
 
     /**
      * After the cells of a frame: true when a new whole message differs from the last one handed over; it is then [pendingUi].

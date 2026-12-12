@@ -83,9 +83,7 @@ internal object DrawerPages {
 /** [hasWow]: a WoW client is what this session runs, so its touch overlay's settings page is on offer. */
 internal fun offeredDrawerPages(
     hasAchievements: Boolean = false, hasAgent: Boolean = com.droiddeck.launcher.agent.AgentTab.shown,
-    hasWow: Boolean = com.droiddeck.wowtouch.WowTouchTargets.launched(
-        com.droiddeck.launcher.session.SessionState.program, com.droiddeck.launcher.session.SessionState.programArgs,
-    ),
+    hasWow: Boolean = false,
 ): List<SessionDrawerPage> =
     DrawerPages.order.filter {
         (hasAchievements || it != SessionDrawerPage.ACHIEVEMENTS) &&
@@ -95,9 +93,7 @@ internal fun offeredDrawerPages(
 
 internal fun sessionDrawerPages(
     hasAchievements: Boolean = false, hasAgent: Boolean = com.droiddeck.launcher.agent.AgentTab.shown,
-    hasWow: Boolean = com.droiddeck.wowtouch.WowTouchTargets.launched(
-        com.droiddeck.launcher.session.SessionState.program, com.droiddeck.launcher.session.SessionState.programArgs,
-    ),
+    hasWow: Boolean = false,
 ): List<SessionDrawerPage> = offeredDrawerPages(hasAchievements, hasAgent, hasWow).filter { it !in DrawerPages.hidden }
 
 /** The pages shown as tabs: everything up to and including the More tab. */

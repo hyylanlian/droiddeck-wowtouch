@@ -481,13 +481,15 @@ class DrawerActions(
     val defaultProtonId: String? = null,
     val onDefaultProton: (protonId: String) -> Unit = {},
     val onGameProton: (appId: Long, protonId: String?) -> Unit = { _, _ -> },
+    /** A WoW client is running, so its touch overlay's settings page is on offer. */
+    val wowTouch: Boolean = false,
 )
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun SessionDrawer(open: Boolean, requestedPage: SessionDrawerPage, controllerActive: Boolean, onPageChange: (SessionDrawerPage) -> Unit, a: DrawerActions, docked: Boolean = false,
     backRequest: Int = 0, onLayerChange: (Boolean) -> Unit = {}) {
-    val pages = sessionDrawerPages(a.achievementsGame != null)
+    val pages = sessionDrawerPages(a.achievementsGame != null, hasWow = a.wowTouch)
     val page = requestedPage.takeIf { it in pages } ?: pages.first()
     var managing by rememberSaveable { mutableStateOf(false) }
     var releaseSignal by remember { mutableStateOf(0) }
@@ -715,7 +717,7 @@ internal fun SessionDrawer(open: Boolean, requestedPage: SessionDrawerPage, cont
                 if (airPanel && !managing) DrawerMoreBack(stringResource(R.string.air_triggers_title), focus.track(page, "air-triggers-back"),
                     parent = stringResource(page.title)) { host.open = null; airTriggersShown = false }
                 if (managing) ManageDrawerPages(
-                    offeredDrawerPages(a.achievementsGame != null),
+                    offeredDrawerPages(a.achievementsGame != null, hasWow = a.wowTouch),
                     Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp, start = 14.dp, end = 14.dp),
                     releaseSignal,
                 ) { managing = false } else {
