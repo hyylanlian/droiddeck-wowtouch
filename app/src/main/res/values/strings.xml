@@ -5006,7 +5006,7 @@
     <string name="power_sleep_hint">With the screen off during a session, clocks drop to their lowest and the fan goes quiet. Everything comes back when you wake the device.</string>
     <string name="power_sleep_active">Screen off</string>
     <string name="wowtouch_title">WoW touch</string>
-    <string name="wowtouch_hint">The app's own controls; the rest lives in the game, in the ForeverGo hub.</string>
+    <string name="wowtouch_hint">The app\'s own controls; the rest lives in the game, in the ForeverGo hub.</string>
     <string name="wowtouch_overlay">On-screen controls</string>
     <string name="wowtouch_addon">Game addon</string>
     <string name="wowtouch_controls">Touch mode</string>
