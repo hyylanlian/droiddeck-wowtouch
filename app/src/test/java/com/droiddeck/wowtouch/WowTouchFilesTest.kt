@@ -11,9 +11,11 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** The folders the overlay owns in a WoW client: the addons' assets, Settings.lua and the CVars the touch session wants. */
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = android.app.Application::class)
 class WowTouchFilesTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 

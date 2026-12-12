@@ -13,8 +13,10 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = android.app.Application::class)
 class TouchSettingsSyncTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val screen = TouchScreen(3120, 1440, 3.75f, 2.89f)
