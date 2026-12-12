@@ -249,7 +249,7 @@ object TouchSession {
             val now = SystemClock.uptimeMillis()
             apply(current.onUiMode(TouchSettings.uiMode(ctx), now))
             apply(current.onHandoffSetting(TouchSettings.bool(ctx, TouchOption.PAD_HANDOFF), now))
-            val fresh = freshBeacon(beacon, beaconAt, BeaconReader.sampleAt, now)
+            val fresh = freshBeacon(beacon, beaconAt, StripReader.sampleAt, now)
             apply(current.tick(now, fresh))
             if (mode == SessionMode.TOUCH && replug.due(fresh?.noPad == true, now)) sink?.replugPad("auto")
             handler.postDelayed(this, TICK_MS)

@@ -253,6 +253,7 @@ data class AddonSettings(val imported: Boolean, val at: Map<String, Long>, val v
 
 /** Reads the hub's settings back from the same SavedVariables file as TouchKeySync, so the app mirrors them and stops overriding them. */
 object TouchSettingsSync {
+    private const val TAG = "TouchSettingsSync"
     /** The settings table, or null when the file has none (an addon that never ran v4). */
     fun read(text: String): AddonSettings? {
         val root = LuaTables.parse(text) ?: return null

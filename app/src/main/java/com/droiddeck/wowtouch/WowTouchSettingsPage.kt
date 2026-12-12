@@ -188,7 +188,7 @@ fun WowTouchSettingsPage(host: MenuHost, track: (String) -> Modifier) {
                 range = TouchSettings.IDLE_SECONDS_STEP..TouchSettings.IDLE_SECONDS_MAX,
                 step = TouchSettings.IDLE_SECONDS_STEP,
                 enabled = battery,
-                format = { stringResource(R.string.wowtouch_battery_seconds, it) },
+                format = { context.getString(R.string.wowtouch_battery_seconds, it) },
                 modifier = track("wow-touch-idle"),
             ) { TouchSettings.setIdleSeconds(context, it) }
         }
