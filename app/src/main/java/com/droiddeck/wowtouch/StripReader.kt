@@ -30,6 +30,8 @@ object StripReader {
     private const val FRAME_STEP = 3
     /** Copies to try before giving up: an HDR or protected surface cannot be copied from. */
     private const val FAILURES_MAX = 3
+    /** How often an idle strip explains itself. */
+    private const val PROBE_MS = 5_000L
     private val STRIP_PX = (BeaconCodec.CELLS + BeaconV2.CELLS) * CELL_PX
     private const val ROW = 1   // the row BeaconReader sampled: the second of the strip's four
 
@@ -50,6 +52,8 @@ object StripReader {
     private var warned = false
     private var failures = 0
     private var frames = 0
+    private var probeAt = 0L
+    private var announced = false
     private var copying = false
     private var surfaceView: SurfaceView? = null
 
@@ -98,6 +102,8 @@ object StripReader {
     /** Main thread. Starts reading [view]'s picture; a second call replaces the view. */
     fun arm(view: SurfaceView) {
         reset()
+        announced = false
+        probeAt = 0L
         surfaceView = view
         armed = true
         failures = 0
@@ -119,9 +125,10 @@ object StripReader {
     /** One copy of the strip, when the surface has a picture. Failures stop the reader instead of repeating forever. */
     private fun copy() {
         val view = surfaceView ?: return
-        if (copying || !view.holder.surface.isValid) return
         val frame = view.holder.surfaceFrame
-        if (frame.width() < STRIP_PX || frame.height() <= CELL_PX) return
+        if (copying) return
+        if (!view.holder.surface.isValid) return idle("surface invalid")
+        if (frame.width() < STRIP_PX || frame.height() <= CELL_PX) return idle("frame ${frame.width()}x${frame.height()}")
         val target = bitmap ?: Bitmap.createBitmap(STRIP_PX, CELL_PX, Bitmap.Config.ARGB_8888).also { bitmap = it }
         val src = Rect(0, frame.height() - CELL_PX, STRIP_PX, frame.height())
         copying = true
@@ -130,6 +137,10 @@ object StripReader {
                 copying = false
                 if (result == PixelCopy.SUCCESS) {
                     failures = 0
+                    if (!announced) {
+                        announced = true
+                        Diag.i(TAG, "strip copying ${src.width()}x${src.height()} from ${frame.width()}x${frame.height()}")
+                    }
                     ingest(target)
                 } else {
                     failed("copy result $result")
@@ -139,6 +150,14 @@ object StripReader {
             copying = false
             failed("copy threw ${e.javaClass.simpleName}")
         }
+    }
+
+    /** Why no copy is running, printed at most every [PROBE_MS] so a surface that never gives a picture is visible. */
+    private fun idle(why: String) {
+        val now = SystemClock.uptimeMillis()
+        if (now - probeAt < PROBE_MS) return
+        probeAt = now
+        Diag.i(TAG, "strip idle ($why) armed=$armed failures=$failures")
     }
 
     private fun failed(why: String) {

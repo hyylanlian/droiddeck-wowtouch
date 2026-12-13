@@ -43,8 +43,11 @@ object WowTouchFiles {
             // Last, so the addon never reads a half-synced folder with fresh settings.
             writeSettings(context, addOns, touch, mode, pads)
             if (touch) TouchKeySync.watch(context, wtf) else TouchKeySync.stop()
+            val settings = File(File(addOns, TouchSpec.ADDON_FOLDER), SETTINGS)
+            Diag.i(TAG, "synced $addOns addons=${TouchSpec.ADDON_FOLDERS.count { File(addOns, it).isDirectory }} " +
+                "settings=${settings.length()}B touch=$touch mode=$mode pads=$pads")
         } catch (e: Exception) {
-            Log.w(TAG, "touch addon sync failed", e)
+            Diag.w(TAG, "touch addon sync failed", e)
         }
     }
 

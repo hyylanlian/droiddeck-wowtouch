@@ -33,6 +33,7 @@ object WowTouchHost {
     ) {
         private val closed = AtomicBoolean(false)
         private var unlisten: (() -> Unit)? = null
+        private var probeAt = 0L
 
         /** True while a WoW session is live: the addon's beacon says so, and only then do the fingers belong to this layer. */
         var active = false
@@ -60,6 +61,11 @@ object WowTouchHost {
             val beacon = TouchSession.beacon?.session == true
             val window = !beacon && wowWindowInFront()
             val on = TouchSession.attached && (beacon || window)
+            if (on != active || android.os.SystemClock.uptimeMillis() - probeAt >= PROBE_MS) {
+                probeAt = android.os.SystemClock.uptimeMillis()
+                Diag.i(TAG, "sync attached=${TouchSession.attached} beacon=$beacon bits=${TouchSession.beacon?.bits} " +
+                    "window=$window on=$on agent=${agentProgram()}")
+            }
             if (on == active) return
             active = on
             WowTouchLayer.interactive = on
@@ -69,8 +75,11 @@ object WowTouchHost {
         }
 
         private fun wowWindowInFront() = runCatching {
-            com.droiddeck.launcher.ui.WowChat.isWow(com.droiddeck.launcher.agent.AgentGuest.gameProgram)
+            com.droiddeck.launcher.ui.WowChat.isWow(agentProgram())
         }.getOrDefault(false)
+
+        private fun agentProgram() =
+            runCatching { com.droiddeck.launcher.agent.AgentGuest.gameProgram }.getOrNull()
 
         /** Back to a plain session: lets the sticks and buttons go, saves in-game edits, drops the addons' watchers. */
         fun detach() {
@@ -89,8 +98,10 @@ object WowTouchHost {
         }
     }
 
-    /**
-     * Mounts the overlay when [program] is a WoW client. [onActive] tells the session to hide or restore its own on-screen
+    /** How often the sync prints what it sees while a session has not gone live yet, so a missed beacon is readable. */
+    private const val PROBE_MS = 5_000L
+
+    /** Mounts the overlay when [program] is a WoW client. [onActive] tells the session to hide or restore its own on-screen
      * controls, which must never take the same fingers as this layer.
      */
     fun attach(
