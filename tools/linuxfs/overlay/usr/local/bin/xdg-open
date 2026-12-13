@@ -1,0 +1,4 @@
+#!/bin/sh
+# Wine and the desktop tools ask xdg-open for a link; the app owns the browser here, so this forwards to the shim
+# that hands the address to Android instead of looking for a browser inside the container.
+exec "$(dirname "$0")/droiddeck-open-url" "$@"
