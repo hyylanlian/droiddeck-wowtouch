@@ -31,6 +31,13 @@ object WowTouchLayer {
     var root: View? = null
         private set
 
+    // What a settings change needs to rebuild the controls without redoing the session.
+    private var sinkRef: TouchSink? = null
+    private var typeRef: ((String) -> Unit)? = null
+    private var cursorRef: View? = null
+    private var syncRef: Sync? = null
+    private var controlsRef: List<Pair<String, View>> = emptyList()
+
     /**
      * Whether the layer takes fingers at all. Battle.net starts as a session of its own and the game only appears once its
      * window has the screen and the addon's beacon is live, so until then every finger belongs to the launcher.
@@ -66,17 +73,22 @@ object WowTouchLayer {
         layer.addView(layer.beaconMask)
         layer.shield = View(context).apply { visibility = View.INVISIBLE; setOnTouchListener { _, _ -> true } }
         layer.addView(layer.shield)
+        sinkRef = sink
+        typeRef = typeText
+        cursorRef = cursor
         val controls = TouchLayoutStore.load(context, TouchLayoutStore.profile(context)).elements
             .filter { it.visible && TouchLayoutStore.enabled(context, it.id) }
             .sortedBy { ORDER.indexOf(it.id) }
             .mapNotNull { p -> viewFor(context, p, sink, typeText)?.let { p.id to it.apply { tag = p } } }
         controls.forEach { (_, view) -> layer.addView(view) }
+        controlsRef = controls
         layer.shielded = controls.filter { (id) -> id != "mic" }.map { (_, view) -> view }
 
         TouchSession.attach(context, sink)
         StripReader.arm(surfaceView)
         haptics.start()
         val sync = Sync(context, sink, listOf("cursor" to cursor) + controls, layer, host)
+        syncRef = sync
         layer.onConfig = sync::run
         val unlisten = TouchSession.listen(sync::run)
         TouchSession.onQuickMenu = openQuickMenu
@@ -101,6 +113,11 @@ object WowTouchLayer {
                 // A newer layer may already own the session.
                 if (root !== layer) return
                 root = null
+                sinkRef = null
+                typeRef = null
+                cursorRef = null
+                syncRef = null
+                controlsRef = emptyList()
                 TouchKeySync.onApplied = null
                 StripReader.disarm()
                 TouchSession.onQuickMenu = null
@@ -121,6 +138,32 @@ object WowTouchLayer {
      * widened by [shield], hold the point; a tie goes to the later (upper) control. Null: the finger is the cursor's. Pure, unit tested.
      */
     fun owner(x: Float, y: Float, rects: List<FloatArray>, shield: Float) = rects.indices.reversed().filter { gap(x, y, rects[it]) <= shield }.minByOrNull { gap(x, y, rects[it]) }
+
+    /**
+     * The beacon the controls draw from. The addon's is the authority, but a game whose strip cannot be read still gets the
+     * touch UI: a live session with no UI state, which shows the controls and hides nothing they depend on. Pure, tested.
+     */
+    fun displayBeacon(beacon: BeaconState?, touch: Boolean, interactive: Boolean): BeaconState? =
+        beacon ?: if (touch && interactive) BeaconState(1) else null
+
+    /** Rebuilds the controls from the saved layout and settings, after one was changed in the drawer while the game runs. */
+    fun refresh() {
+        val layer = root as? Layer ?: return
+        val sink = sinkRef ?: return
+        val type = typeRef ?: return
+        val context = layer.context
+        controlsRef.forEach { (_, v) -> layer.removeView(v) }
+        val placed = TouchLayoutStore.load(context, TouchLayoutStore.profile(context)).elements
+            .filter { it.visible && TouchLayoutStore.enabled(context, it.id) }
+            .sortedBy { ORDER.indexOf(it.id) }
+        val fresh = placed.mapNotNull { p -> viewFor(context, p, sink, type)?.let { p.id to it.apply { tag = p } } }
+        fresh.forEach { (_, v) -> layer.addView(v) }
+        controlsRef = fresh
+        layer.shielded = fresh.filter { (id) -> id != "mic" }.map { (_, v) -> v }
+        syncRef?.controls = listOfNotNull(cursorRef?.let { "cursor" to it }) + fresh
+        syncRef?.run()
+        layer.requestLayout()
+    }
 
     /** Whether a finger landing at (x, y) falls in a shield: near a control but outside every control. Pure, unit tested. */
     fun inShield(x: Float, y: Float, rects: List<FloatArray>, shield: Float) = owner(x, y, rects, shield)?.let { gap(x, y, rects[it]) > 0f } == true
@@ -174,7 +217,7 @@ object WowTouchLayer {
     }
 
     /** Session and beacon → which Android controls show, plus the IME following the addon's edit-box focus. */
-    private class Sync(private val context: Context, private val sink: TouchSink, private val controls: List<Pair<String, View>>, private val layer: Layer, private val host: View) {
+    private class Sync(private val context: Context, private val sink: TouchSink, var controls: List<Pair<String, View>>, private val layer: Layer, private val host: View) {
         private var following = true
         private val handler = Handler(Looper.getMainLooper())
         private val keyboard = KeyboardFollower(sink::showKeyboard, sink::hideKeyboard) { delay, task ->
@@ -215,7 +258,8 @@ object WowTouchLayer {
 
 
         fun run() {
-            val (beacon, mode) = TouchSession.beacon to TouchSession.mode
+            val (live, mode) = TouchSession.beacon to TouchSession.mode
+            val beacon = displayBeacon(live, mode == SessionMode.TOUCH, layer.interactive)
             val config = context.resources.configuration
             val hardware = hardwareKeyboardConnected(config.keyboard, config.hardKeyboardHidden)
             val follow = followsTyping(mode, TouchSettings.bool(context, TouchOption.PAD_KEYBOARD), hardware)

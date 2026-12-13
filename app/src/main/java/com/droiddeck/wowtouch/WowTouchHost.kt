@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.view.InputDevice
 import android.widget.FrameLayout
 import com.droiddeck.launcher.input.PadBridge
+import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -25,6 +26,12 @@ object WowTouchHost {
     private const val POLL_MS = 700L
 
     private val pool by lazy { Executors.newSingleThreadExecutor { Thread(it, "wow-touch-sync").apply { isDaemon = true } } }
+
+    // What a settings change from the drawer needs to re-sync the clients it was armed for.
+    private var synced: List<File> = emptyList()
+    private var hostContext: Context? = null
+    private var syncedMode = SessionMode.TOUCH
+    private var syncedPads = 0
 
     class Session internal constructor(
         private val layer: View,
@@ -101,6 +108,22 @@ object WowTouchHost {
     /** How often the sync prints what it sees while a session has not gone live yet, so a missed beacon is readable. */
     private const val PROBE_MS = 5_000L
 
+    /**
+     * A setting changed in the drawer while the game runs: rebuild the controls from it, and rewrite Settings.lua into every
+     * client this session armed so the addon's own next read (a `/reload`) sees the same values. Main thread; never throws.
+     */
+    fun refresh() {
+        WowTouchLayer.refresh()
+        val context = hostContext ?: return
+        val addOns = synced
+        val mode = syncedMode
+        val pads = syncedPads
+        if (addOns.isEmpty()) return
+        pool.execute {
+            addOns.forEach { WowTouchFiles.sync(context, it, touch = true, mode = mode, pads = pads) }
+        }
+    }
+
     /** Mounts the overlay when [program] is a WoW client. [onActive] tells the session to hide or restore its own on-screen
      * controls, which must never take the same fingers as this layer.
      */
@@ -139,6 +162,10 @@ object WowTouchHost {
         pool.execute {
             addOns.forEach { WowTouchFiles.sync(appContext, it, touch = true, mode = mode, pads = pads) }
         }
+        synced = addOns
+        hostContext = context.applicationContext
+        syncedMode = mode
+        syncedPads = pads
         Diag.i(TAG, "overlay armed for ${addOns.joinToString { it.path }}")
         return session
     }

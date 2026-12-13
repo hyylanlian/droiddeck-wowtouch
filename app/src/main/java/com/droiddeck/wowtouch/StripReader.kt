@@ -54,6 +54,7 @@ object StripReader {
     private var frames = 0
     private var probeAt = 0L
     private var announced = false
+    private var sampled = false
     private var copying = false
     private var surfaceView: SurfaceView? = null
 
@@ -103,6 +104,7 @@ object StripReader {
     fun arm(view: SurfaceView) {
         reset()
         announced = false
+        sampled = false
         probeAt = 0L
         surfaceView = view
         armed = true
@@ -172,6 +174,10 @@ object StripReader {
         target.getPixels(pixels, 0, target.width, 0, 0, target.width, target.height)
         val row = ROW.coerceAtMost(target.height - 1)
         val mask = mask(pixels, target.width, row)
+        if (!sampled) {
+            sampled = true
+            Diag.i(TAG, "strip first sample mask=${Integer.toHexString(mask)} width=${target.width} row=$row")
+        }
         val changed = readInto(pixels, target.width, row)
         if (!armed) return
 

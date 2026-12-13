@@ -126,6 +126,7 @@ fun WowTouchSettingsPage(host: MenuHost, track: (String) -> Modifier) {
                 ) { picked ->
                     mode = picked
                     TouchSettings.setUiMode(context, picked)
+                    WowTouchHost.refresh()
                 }
             }
         }
@@ -156,7 +157,10 @@ fun WowTouchSettingsPage(host: MenuHost, track: (String) -> Modifier) {
                 range = 0..DEADZONE_MAX,
                 format = { "%.2f".format(Locale.US, it / 100f) },
                 modifier = track("wow-touch-deadzone"),
-            ) { TouchSettings.setStickDeadzone(context, it / 100f) }
+            ) {
+                TouchSettings.setStickDeadzone(context, it / 100f)
+                WowTouchHost.refresh()
+            }
         }
         SettingsGroup(
             stringResource(R.string.wowtouch_addon),
@@ -180,6 +184,7 @@ fun WowTouchSettingsPage(host: MenuHost, track: (String) -> Modifier) {
             ) {
                 battery = it
                 TouchSettings.setBatterySaver(context, it)
+                WowTouchHost.refresh()
             }
             SliderRow(
                 label = stringResource(R.string.wowtouch_battery_idle_after),
@@ -190,7 +195,10 @@ fun WowTouchSettingsPage(host: MenuHost, track: (String) -> Modifier) {
                 enabled = battery,
                 format = { context.getString(R.string.wowtouch_battery_seconds, it) },
                 modifier = track("wow-touch-idle"),
-            ) { TouchSettings.setIdleSeconds(context, it) }
+            ) {
+                TouchSettings.setIdleSeconds(context, it)
+                WowTouchHost.refresh()
+            }
         }
     }
 }
@@ -203,6 +211,7 @@ private fun ToggleRowFor(host: MenuHost, row: OptionRow, track: (String) -> Modi
     ToggleRow(host, "wow-touch-${option.key}", stringResource(row.label), null, on) {
         on = it
         TouchSettings.set(context, option, it)
+        WowTouchHost.refresh()
     }
 }
 
