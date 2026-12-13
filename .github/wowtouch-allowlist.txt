@@ -1,0 +1,30 @@
+# Paths this fork is allowed to differ from upstream in.
+#
+# Upstream DroidDeck moves quickly, so this project adds the ForeverGo WoW touch stack and nothing else. A path that
+# is not listed here shows up as drift, and the upstream-drift workflow fails until the change is either reverted or
+# listed below with the reason it cannot live inside the wowtouch package. Glob syntax, one path per line.
+
+# The feature itself: the ohos-style touch stack, its assets and its tests.
+app/src/main/java/com/droiddeck/wowtouch/*
+app/src/main/assets/wowtouch/*
+app/src/test/java/com/droiddeck/wowtouch/*
+app/src/test/lua/beacon_v2_fixture.txt
+
+# The three hooks that mount the stack into a session: attach/detach, the drawer page gate, the drawer entry.
+app/src/main/java/com/droiddeck/launcher/SessionActivity.kt
+app/src/main/java/com/droiddeck/launcher/ui/SessionDrawerPage.kt
+app/src/main/java/com/droiddeck/launcher/ui/SessionOverlay.kt
+app/src/test/java/com/droiddeck/launcher/ui/SessionDrawerPageTest.kt
+
+# Strings are additive: one Wow touch block per locale; no existing key is edited.
+app/src/main/res/values/strings.xml
+app/src/main/res/values-zh-rCN/strings.xml
+
+# Publishing the APK for the phone, and the guard that keeps this list honest.
+.github/workflows/wowtouch-apk.yml
+.github/workflows/upstream-drift.yml
+.github/upstream-base.txt
+.github/wowtouch-allowlist.txt
+tools/check_upstream_drift.sh
+docs/development/upstream-sync.md
+.gitignore
