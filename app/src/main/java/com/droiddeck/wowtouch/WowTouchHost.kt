@@ -33,6 +33,16 @@ object WowTouchHost {
     private var syncedMode = SessionMode.TOUCH
     private var syncedPads = 0
 
+    // Slider drags arrive every frame; one rebuild a moment later is enough and keeps the views from thrashing.
+    private const val REFRESH_MS = 150L
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private var scheduled = false
+    private val runRefresh = Runnable {
+        scheduled = false
+        WowTouchLayer.refresh()
+        syncClients()
+    }
+
     class Session internal constructor(
         private val layer: View,
         private val sink: TouchSink,
@@ -113,7 +123,12 @@ object WowTouchHost {
      * client this session armed so the addon's own next read (a `/reload`) sees the same values. Main thread; never throws.
      */
     fun refresh() {
-        WowTouchLayer.refresh()
+        if (scheduled) return
+        scheduled = true
+        main.postDelayed(runRefresh, REFRESH_MS)
+    }
+
+    private fun syncClients() {
         val context = hostContext ?: return
         val addOns = synced
         val mode = syncedMode

@@ -83,6 +83,20 @@ class BeaconStripTest {
         assertNull(StripReader.sample(pixels(cells(6)), width - 1, row))
     }
 
+    @Test fun theStripIsFoundOneRowOff() {
+        val bits = 1 or (1 shl 3) or (7 shl 10)
+        val painted = pixels(cells(bits), height = 8)
+        val moved = IntArray(painted.size) { 0xFF000000.toInt() }
+        for (x in 0 until width) moved[5 * width + x] = painted[width + x]
+
+        assertEquals(5, StripReader.bestRow(moved, width, 8))
+        assertEquals(bits, StripReader.sample(moved, width, 5))
+    }
+
+    @Test fun aBlackFrameKeepsTheDefaultRow() {
+        assertEquals(1, StripReader.bestRow(IntArray(width * 8) { 0xFF000000.toInt() }, width, 8))
+    }
+
     @Test fun aPictureTooShortIsNoBeacon() {
         assertEquals(StripReader.NONE, StripReader.mask(pixels(cells(6)), 8, row))
         assertEquals(StripReader.NONE, StripReader.mask(IntArray(0), width, row))

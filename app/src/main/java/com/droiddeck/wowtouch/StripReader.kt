@@ -34,6 +34,11 @@ object StripReader {
     private const val PROBE_MS = 5_000L
     private val STRIP_PX = (BeaconCodec.CELLS + BeaconV2.CELLS) * CELL_PX
     private const val ROW = 1   // the row BeaconReader sampled: the second of the strip's four
+    /**
+     * Rows copied per frame. The strip is the bottom four, but a letterbox or a surface one pixel off would put the cells on
+     * a different row, so every read picks the row with the most white cells instead of trusting the offset.
+     */
+    private const val ROWS = 8
 
     // Never a valid value: cell masks use 31 bits, payloads 25.
     internal const val NONE = -1
@@ -130,9 +135,9 @@ object StripReader {
         val frame = view.holder.surfaceFrame
         if (copying) return
         if (!view.holder.surface.isValid) return idle("surface invalid")
-        if (frame.width() < STRIP_PX || frame.height() <= CELL_PX) return idle("frame ${frame.width()}x${frame.height()}")
-        val target = bitmap ?: Bitmap.createBitmap(STRIP_PX, CELL_PX, Bitmap.Config.ARGB_8888).also { bitmap = it }
-        val src = Rect(0, frame.height() - CELL_PX, STRIP_PX, frame.height())
+        if (frame.width() < STRIP_PX || frame.height() < ROWS) return idle("frame ${frame.width()}x${frame.height()}")
+        val target = bitmap ?: Bitmap.createBitmap(STRIP_PX, ROWS, Bitmap.Config.ARGB_8888).also { bitmap = it }
+        val src = Rect(0, frame.height() - ROWS, STRIP_PX, frame.height())
         copying = true
         try {
             PixelCopy.request(view, src, target, { result ->
@@ -172,11 +177,12 @@ object StripReader {
     private fun ingest(target: Bitmap) {
         val pixels = IntArray(target.width * target.height)
         target.getPixels(pixels, 0, target.width, 0, 0, target.width, target.height)
-        val row = ROW.coerceAtMost(target.height - 1)
+        val row = bestRow(pixels, target.width, target.height)
         val mask = mask(pixels, target.width, row)
         if (!sampled) {
             sampled = true
-            Diag.i(TAG, "strip first sample mask=${Integer.toHexString(mask)} width=${target.width} row=$row")
+            val counts = (0 until target.height).joinToString(",") { Integer.bitCount(mask(pixels, target.width, it)).toString() }
+            Diag.i(TAG, "strip sample row=$row of ${target.height} mask=${Integer.toHexString(mask)} whites=[$counts]")
         }
         val changed = readInto(pixels, target.width, row)
         if (!armed) return
@@ -200,6 +206,26 @@ object StripReader {
             if (red(px) + green(px) + blue(px) > WHITE_SUM) out = out or (1 shl i)
         }
         return out
+    }
+
+    /**
+     * The copied row that holds the strip: the one with the most white cells, the lower of equals, so the second of the four
+     * rows wins when the picture is framed as expected. A frame of pure black has no row with whites and falls back to [ROW].
+     * Pure, unit tested.
+     */
+    internal fun bestRow(pixels: IntArray, width: Int, rows: Int): Int {
+        var best = ROW
+        var bestCount = 0
+        for (r in 0 until rows) {
+            val m = mask(pixels, width, r)
+            if (m == NONE) continue
+            val count = Integer.bitCount(m)
+            if (count > 0 && count >= bestCount) {
+                bestCount = count
+                best = r
+            }
+        }
+        return best
     }
 
     /** The v2 cells (red 4, green 2, blue 1) of one strip row, into [into]: true when any of them changed. Pure, unit tested. */

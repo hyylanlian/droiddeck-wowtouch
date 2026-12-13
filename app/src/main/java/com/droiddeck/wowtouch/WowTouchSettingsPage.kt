@@ -132,32 +132,44 @@ fun WowTouchSettingsPage(host: MenuHost, track: (String) -> Modifier) {
         }
         SettingsGroup(stringResource(R.string.wowtouch_overlay), key = "wow-touch-overlay") {
             APP_ROWS.forEach { row -> ToggleRowFor(host, row, track) }
+            var stickSize by remember { mutableStateOf((TouchLayoutStore.scaleOf(context, "stick") * 100).toInt()) }
             SliderRow(
                 label = stringResource(R.string.wowtouch_stick_size),
                 hint = null,
-                value = (TouchLayoutStore.scaleOf(context, "stick") * 100).toInt(),
+                value = stickSize,
                 range = SCALE_MIN..SCALE_MAX,
                 step = SCALE_STEP,
                 format = ::scaleLabel,
                 modifier = track("wow-touch-stick-size"),
-            ) { TouchLayoutStore.setScale(context, "stick", it / 100f) }
+            ) {
+                stickSize = it
+                TouchLayoutStore.setScale(context, "stick", it / 100f)
+                WowTouchHost.refresh()
+            }
+            var keySize by remember { mutableStateOf((TouchLayoutStore.scaleOf(context, "key:JUMP") * 100).toInt()) }
             SliderRow(
                 label = stringResource(R.string.wowtouch_key_size),
                 hint = null,
-                value = (TouchLayoutStore.scaleOf(context, "key:JUMP") * 100).toInt(),
+                value = keySize,
                 range = SCALE_MIN..SCALE_MAX,
                 step = SCALE_STEP,
                 format = ::scaleLabel,
                 modifier = track("wow-touch-key-size"),
-            ) { TouchLayoutStore.KEY_IDS.forEach { id -> TouchLayoutStore.setScale(context, id, it / 100f) } }
+            ) {
+                keySize = it
+                TouchLayoutStore.KEY_IDS.forEach { id -> TouchLayoutStore.setScale(context, id, it / 100f) }
+                WowTouchHost.refresh()
+            }
+            var deadzone by remember { mutableStateOf((TouchSettings.stickDeadzone(context) * 100).toInt()) }
             SliderRow(
                 label = stringResource(R.string.wowtouch_stick_deadzone),
                 hint = null,
-                value = (TouchSettings.stickDeadzone(context) * 100).toInt(),
+                value = deadzone,
                 range = 0..DEADZONE_MAX,
                 format = { "%.2f".format(Locale.US, it / 100f) },
                 modifier = track("wow-touch-deadzone"),
             ) {
+                deadzone = it
                 TouchSettings.setStickDeadzone(context, it / 100f)
                 WowTouchHost.refresh()
             }
@@ -186,16 +198,18 @@ fun WowTouchSettingsPage(host: MenuHost, track: (String) -> Modifier) {
                 TouchSettings.setBatterySaver(context, it)
                 WowTouchHost.refresh()
             }
+            var idle by remember { mutableStateOf(TouchSettings.idleSeconds(context)) }
             SliderRow(
                 label = stringResource(R.string.wowtouch_battery_idle_after),
                 hint = null,
-                value = TouchSettings.idleSeconds(context),
+                value = idle,
                 range = TouchSettings.IDLE_SECONDS_STEP..TouchSettings.IDLE_SECONDS_MAX,
                 step = TouchSettings.IDLE_SECONDS_STEP,
                 enabled = battery,
                 format = { context.getString(R.string.wowtouch_battery_seconds, it) },
                 modifier = track("wow-touch-idle"),
             ) {
+                idle = it
                 TouchSettings.setIdleSeconds(context, it)
                 WowTouchHost.refresh()
             }
