@@ -4,22 +4,22 @@ if not (ns and ns.app) then return end
 -- Party page: the party and raid frames' size, from our own storage (ns.HudGroupScale, per character). Their style, width and
 -- border stay whatever the active Blizzard Edit Mode layout says.
 
-local function off() if not (ns.On("hud") and ns.On("hudUnitFrames")) then return "Needs HUD › Unit frames on" end end
+local function off() if not (ns.On("hud") and ns.On("hudUnitFrames")) then return "需要开启 HUD › 单位框架" end end
 
 ns.Hub.AddPage("party", {
-	title = "Party",
+	title = "队伍",
 	icon = "Interface\\AddOns\\ForeverGo\\Art\\tab_party",
 	order = 60,
-	hint = "Group frames in the ForeverGo HUD. Their style and width come from Blizzard Edit Mode.",
+	hint = "ForeverGo HUD 中的队伍框架；样式与宽度由暴雪编辑模式决定。",
 	build = function(_, ui)
 		local range = ns.HUD_GROUP_SCALE
-		ui.Section("Group frames")
-		ui.Stepper("groupScale", "Group frames size", {
-			min = range.min, max = range.max, step = 5, unit = "%", desc = "Party and raid frames", disabled = off,
+		ui.Section("队伍框架")
+		ui.Stepper("groupScale", "队伍框架大小", {
+			min = range.min, max = range.max, step = 5, unit = "%", desc = "小队与团队框架", disabled = off,
 			get = function() return ns.HudGroupScale() end, set = function(v) return ns.HudGroupScale(v) end,
 		})
 
-		ui.Section("Help")
-		ui.Button("Show group frame details", function() ns.HudPartyDebug() end)
+		ui.Section("帮助")
+		ui.Button("显示队伍框架详情", function() ns.HudPartyDebug() end)
 	end,
 })

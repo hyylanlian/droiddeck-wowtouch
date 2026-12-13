@@ -9,6 +9,8 @@ import android.view.HapticFeedbackConstants
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 
 /** One finger is the mouse (D9). Sits at the bottom of the touch layer and takes every finger no control claimed. */
 @SuppressLint("ViewConstructor")
@@ -78,7 +80,8 @@ class CursorGestureView(context: Context, private val sink: TouchSink) : View(co
                 is Out.MoveBy -> sink.pointerBy(out.dx, out.dy)
                 is Out.Button -> sink.button(out.button, out.down)
                 is Out.Wheel -> sink.wheel(out.steps)
-                Out.Keyboard -> sink.showKeyboard()
+                // The same three-finger tap closes the keyboard it opened.
+                Out.Keyboard -> if (imeShown()) sink.hideKeyboard() else sink.showKeyboard()
                 Out.QuickMenu -> TouchSession.onQuickMenu?.invoke()
                 Out.Haptic -> tick(HapticFeedbackConstants.LONG_PRESS)
                 Out.AfterClick -> sink.afterClick()
@@ -87,6 +90,8 @@ class CursorGestureView(context: Context, private val sink: TouchSink) : View(co
         handler.removeCallbacks(wake)
         reducer.wakeAt?.let { handler.postDelayed(wake, (it - SystemClock.uptimeMillis()).coerceAtLeast(0L)) }
     }
+
+    private fun imeShown() = ViewCompat.getRootWindowInsets(this)?.isVisible(WindowInsetsCompat.Type.ime()) == true
 }
 
 /** A real mouse is pointer capture's job, never a finger. Pure, unit tested. */

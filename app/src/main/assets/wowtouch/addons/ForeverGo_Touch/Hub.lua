@@ -44,12 +44,12 @@ local HUB_SCALE = 0.8
 local BODY_W, TOP, INSET, PAD, ROW, GAP, BTN, CHECK, SECTION, LABEL_H = 465, 60, 8, 8, 44, 4, 40, 30, 40, 18
 local ROW_W = BODY_W - 2 * (INSET + PAD)
 local SLOP, BAR, MIN_THUMB, RESUME_SECONDS = 8, 4, 24, 10
-local APP_NOTE = "Change in the ForeverGo app"
-local DEFAULT_HINT = "Tap a row to change it. Changes apply now."
+local APP_NOTE = "请在 ForeverGo 应用中修改"
+local DEFAULT_HINT = "点按任一行即可修改，改动立即生效。"
 
 local PLACEHOLDERS = {
-	{ "layout", "Layout" }, { "wheel", "Spellwheel" }, { "buttons", "Buttons" }, { "windows", "Windows/HUD" },
-	{ "party", "Party" }, { "feel", "Feel" }, { "whatsnew", "What's new" }, { "app", "App link" },
+	{ "layout", "布局" }, { "wheel", "技能轮盘" }, { "buttons", "按钮" }, { "windows", "窗口/HUD" },
+	{ "party", "队伍" }, { "feel", "手感" }, { "whatsnew", "更新内容" }, { "app", "应用联动" },
 }
 
 local pages, hub, scroll, column, offer = {}, nil, nil, nil, nil
@@ -138,7 +138,7 @@ local function info(page, label, valueFn, opts)
 	return row
 end
 
-local function onOff(v) return v and "On" or "Off" end
+local function onOff(v) return v and "开" or "关" end
 
 local function readOnly(page, key, label, show)
 	return info(page, label, function() return show(ns.Get(key)) end, { desc = APP_NOTE })
@@ -575,7 +575,7 @@ function Hub.IsOpen() return not not (hub and hub:IsShown()) end
 
 function Hub.Open(id)
 	if InCombatLockdown() then
-		ns.Print("Settings open out of combat")
+		ns.Print("战斗结束后才能打开设置")
 		return false
 	end
 	if not ns.db then return false end
@@ -606,7 +606,7 @@ function Hub.Refresh()
 end
 
 for i, p in ipairs(PLACEHOLDERS) do
-	Hub.AddPage(p[1], { title = p[2], order = i * 10, build = function(_, ui) ui.Info("This page comes in a later ForeverGo update.") end })
+		Hub.AddPage(p[1], { title = p[2], order = i * 10, build = function(_, ui) ui.Info("此页面将在后续 ForeverGo 更新中提供。") end })
 end
 
 -- Confirm --------------------------------------------------------------------------------------------------------------
@@ -672,7 +672,7 @@ local function showOffer()
 		offer:SetFrameStrata("DIALOG")
 		offer:SetFrameLevel(150)
 		offer:SetSize(240, BTN)
-		offer:SetText("Resume ForeverGo settings")
+		offer:SetText("继续 ForeverGo 设置")
 		offer:SetScript("OnClick", function(self)
 			self:Hide()
 			Hub.Open(self.page)
@@ -703,7 +703,7 @@ end)
 ns.Listen("PLAYER_REGEN_ENABLED", function()
 	if not resume then return end
 
-	ns.Print("Resume settings: /ftui")
+	ns.Print("继续设置：/ftui")
 	showOffer()
 end)
 

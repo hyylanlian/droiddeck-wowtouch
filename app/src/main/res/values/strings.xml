@@ -5139,6 +5139,7 @@
     <string name="wowtouch_wheel_row3_hide">Hide the outer seven slots when there is no target</string>
     <string name="wowtouch_wheel_empty_fade">Fade empty slots</string>
     <string name="wowtouch_quick_buttons">Quick buttons</string>
+    <string name="wowtouch_lock_buttons">Lock the wheel and quick buttons</string>
     <string name="wowtouch_pet_cluster">Pet buttons</string>
     <string name="wowtouch_cast_on_down">Cast on key down rather than on key up</string>
     <string name="wowtouch_dock_left">Dock windows on the left and enlarge them</string>

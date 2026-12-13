@@ -29,6 +29,7 @@ enum class TouchOption(val key: String, val side: TouchSide, val default: Any, v
 
     WHEEL_FOLD("wheelFold", TouchSide.ADDON, false), WHEEL_ROW3_HIDE("wheelRow3Hide", TouchSide.ADDON, true),
     WHEEL_EMPTY_FADE("wheelEmptyFade", TouchSide.ADDON, true), QUICK_BUTTONS("quickButtons", TouchSide.ADDON, true),
+    LOCK_BUTTONS("lockButtons", TouchSide.ADDON, false),
     PET_CLUSTER("petCluster", TouchSide.ADDON, true), HUD_HIDE_BARS("hudHideBars", TouchSide.ADDON, true),
     HUD_UNIT_FRAMES("hudUnitFrames", TouchSide.ADDON, true), WIN_SIDE_FIT("winSideFit", TouchSide.ADDON, true),
     ITEM_MENU("itemMenu", TouchSide.ADDON, true), TOUCH_STYLE("touchStyle", TouchSide.ADDON, true), PAD_STYLE("padStyle", TouchSide.ADDON, true),

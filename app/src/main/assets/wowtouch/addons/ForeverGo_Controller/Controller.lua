@@ -143,7 +143,7 @@ function PadEdit.Open()
 	if open then return end
 
 	entry = appEntry()
-	if not entry then return ns.Print("The voice button is off in the app.") end
+	if not entry then return ns.Print("语音按钮已在应用中关闭。") end
 
 	if not mover then build() end
 	place = currentPlace(entry)

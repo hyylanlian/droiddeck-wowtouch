@@ -50,6 +50,7 @@ private val ADDON_ROWS = listOf(
     OptionRow(TouchOption.WHEEL_ROW3_HIDE, R.string.wowtouch_wheel_row3_hide),
     OptionRow(TouchOption.WHEEL_EMPTY_FADE, R.string.wowtouch_wheel_empty_fade),
     OptionRow(TouchOption.QUICK_BUTTONS, R.string.wowtouch_quick_buttons),
+    OptionRow(TouchOption.LOCK_BUTTONS, R.string.wowtouch_lock_buttons),
     OptionRow(TouchOption.PET_CLUSTER, R.string.wowtouch_pet_cluster),
     OptionRow(TouchOption.CAST_ON_DOWN, R.string.wowtouch_cast_on_down),
     OptionRow(TouchOption.DOCK_LEFT, R.string.wowtouch_dock_left),

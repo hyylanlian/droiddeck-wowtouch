@@ -699,11 +699,14 @@ Wheel.DOT_SNIPPET = [[self:GetFrameRef("wheel"):SetAttribute("state-page", self:
 -- The page follows the finger: page dots run 1 (left) to 4 (top), so a counter-clockwise swipe pulls the next page in from
 -- the top and a clockwise one the previous page from the left. An outward radial drag on a filled button of our own set lifts
 -- it: nothing goes on the cursor, "lift" gets the button's number and the drag is ours (Spellbook.lua Book.LiftTick). Inward
--- does nothing. Unlocked bars, Edit Mode ("flick" 0) or the pickup modifier leave the drag alone. The page count is the header's
+-- does nothing. Unlocked bars, Edit Mode ("flick" 0) or the pickup modifier leave the drag alone. With lockButtons on ("lock" 1)
+-- a radial drag does nothing and unlocked bars no longer pick up; the pickup modifier still does. The page count is the header's
 -- "pages" attribute (set out of combat by the layout); one page turns nothing.
 Wheel.ENTER_SNIPPET = [[enterX, enterY = owner:GetMousePosition()]]
 Wheel.DRAG_SNIPPET = [[
-if owner:GetAttribute("flick") ~= 1 or IsModifiedClick("PICKUPACTION") then return end
+if IsModifiedClick("PICKUPACTION") then return end
+local lock = owner:GetAttribute("lock") == 1
+if owner:GetAttribute("flick") ~= 1 and not lock then return end
 local x, y = owner:GetMousePosition()
 if not (x and enterX) then return false end
 local cx, cy = owner:GetAttribute("cx"), owner:GetAttribute("cy")
@@ -711,7 +714,7 @@ local ax, ay, mx, my = enterX - cx, enterY - cy, x - enterX, y - enterY
 local along, across = ax * my - ay * mx, ax * mx + ay * my
 if abs(along) <= abs(across) then
 	local kind = self:GetAttribute("type")
-	if across <= 0 or PlayerInCombat() or not kind or kind == "action" then return false end
+	if lock or across <= 0 or PlayerInCombat() or not kind or kind == "action" then return false end
 	owner:SetAttribute("lift", self:GetAttribute("fgindex"))
 	return false
 end
@@ -1211,6 +1214,7 @@ local function syncDrivers()
 	for i, button in ipairs(buttons) do RegisterStateDriver(button, "visibility", slotShown(i, geo) and "show" or "hide") end
 	for p, dot in ipairs(dots) do RegisterStateDriver(dot, "visibility", (geo.pages > 1 and p <= geo.pages) and "show" or "hide") end
 	header:SetAttribute("flick", (GetCVarBool("lockActionBars") and not editing) and 1 or 0)
+	header:SetAttribute("lock", (ns.Get("lockButtons") and not editing) and 1 or 0)
 	for _, id in ipairs(Link.ids) do ns.Fire("FWT_LAYOUT", id) end
 end
 
@@ -1230,7 +1234,7 @@ local function apply(place)
 end
 
 ns.Element({
-	id = "wheel", name = "Spellwheel", frame = header,
+	id = "wheel", name = "技能轮盘", frame = header,
 	default = { point = "BOTTOMRIGHT", x = 0, y = 0, scale = 1, visible = true },
 	minScale = LIMITS.scale[1], maxScale = LIMITS.scale[2], apply = apply, removable = false,
 })
@@ -1262,7 +1266,7 @@ end
 
 function Wheel.ResetGeo() return Wheel.SetGeo(DEFAULTS) end
 
-local OPTION_KEYS = { wheel = true, wheelFold = true, wheelRow3Hide = true }
+local OPTION_KEYS = { wheel = true, wheelFold = true, wheelRow3Hide = true, lockButtons = true }
 
 ns.Listen("FWT_SETTING", function(key)
 	if OPTION_KEYS[key] then queueDrivers() end

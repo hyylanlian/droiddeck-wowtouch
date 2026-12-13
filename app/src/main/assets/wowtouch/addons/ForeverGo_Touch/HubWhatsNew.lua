@@ -6,21 +6,21 @@ if not (ns and ns.app) then return end
 -- with no items is never new.
 local NEWS = {
 	{ version = "0.4.0", date = "2026-12-09", items = {
-		"The addon is now called ForeverGo, like the app. Your settings, layout and quick buttons came along.",
-		"New ForeverGo settings window: open it from the side rail, the app's quick menu, or /forevergo.",
-		"Spellwheel page: cluster scale, main and spell button size, buttons per row, gaps and 1 to 4 pages, saved per character.",
-		"Layout page: move, scale and hide HUD elements right in the settings window.",
-		"Buttons and Actions pages: set what each button does and drag spells, items and macros onto the wheel.",
-		"Party page: party frame width, height and border.",
-		"Spell buttons turn red when your target is out of range.",
-		"Buffs and debuffs sit top right like the controller layout, and a new aura shows its tooltip for a few seconds.",
-		"Controller mode: the camera follows the left stick.",
-		"Settings you change here are kept: the app no longer resets them, and it saves before closing the game.",
+		"插件更名为 ForeverGo，与应用一致；原有设置、布局和快捷按钮都会保留。",
+		"全新的 ForeverGo 设置窗口：从侧边栏、应用的快捷菜单或 /forevergo 打开。",
+		"技能轮盘页：整体缩放、主按钮与技能按钮大小、每圈按钮数、间隙以及 1 到 4 页，按角色保存。",
+		"布局页：直接在设置窗口中移动、缩放和隐藏 HUD 元素。",
+		"按钮与动作页：设置每个按钮的功能，并把技能、物品和宏拖到轮盘上。",
+		"队伍页：队伍框架的宽度、高度与边框。",
+		"目标超出距离时技能按钮会变红。",
+		"增益与减益位于右上角，与手柄布局一致；新出现的增益会短暂显示提示。",
+		"手柄模式：镜头跟随左摇杆。",
+		"在此修改的设置会被保留：应用不再重置它们，并在关闭游戏前保存。",
 	} },
 }
 
 local GAP, INDENT = 4, 8
-local EMPTY = "No notes for this version yet."
+local EMPTY = "此版本暂无更新说明。"
 
 local WhatsNew = { NEWS = NEWS }
 ns.WhatsNew = WhatsNew
@@ -53,4 +53,4 @@ local function build(page, ui)
 	if NEWS[1] then ns.db.whatsNewSeen = NEWS[1].version end
 end
 
-ns.Hub.AddPage("whatsnew", { title = "What's new", icon = "Interface\\AddOns\\ForeverGo\\Art\\tab_whatsnew", order = 80, hint = "Changes in recent ForeverGo versions.", badge = WhatsNew.IsNew, build = build })
+ns.Hub.AddPage("whatsnew", { title = "更新内容", icon = "Interface\\AddOns\\ForeverGo\\Art\\tab_whatsnew", order = 80, hint = "近期 ForeverGo 版本的改动。", badge = WhatsNew.IsNew, build = build })

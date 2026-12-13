@@ -100,8 +100,8 @@ local function closeButtonOf(frame, name)
 	if not frame.GetChildren then return end
 
 	for _, child in ipairs({ frame:GetChildren() }) do
-		local childName = child.GetName and child:GetName()
-		if type(childName) == "string" and childName:find("CloseButton$") and isButton(child) then return child end
+		local ok, childName = pcall(function() return child:GetName() end)
+		if ok and type(childName) == "string" and childName:find("CloseButton$") and isButton(child) then return child end
 	end
 end
 
@@ -148,15 +148,17 @@ end
 local function hitInsets(root, button)
 	if closes[button] or button == root.CloseButton then return end
 
-	local name = button.GetName and button:GetName() or ""
-	local w, h = num(button.GetWidth and button:GetWidth()), num(button.GetHeight and button:GetHeight())
+	local ok, name, w, h, kind, parent = pcall(function()
+		local n = button.GetName and button:GetName() or ""
+		local width, height = num(button.GetWidth and button:GetWidth()), num(button.GetHeight and button:GetHeight())
+		return n, width, height, button.GetObjectType and button:GetObjectType(), button.GetParent and button:GetParent()
+	end)
+	if not ok then return end
+
 	if name:find("ScrollUp") or name:find("ScrollDown") then return -HIT_INSET, -HIT_INSET, -HIT_INSET, -HIT_INSET end
 	if name:find("Tab%d") or name:find("TabButton") or name:find("ScrollBar") then return growThin(w, h) end
-
-	local kind = button.GetObjectType and button:GetObjectType()
 	if kind == "Slider" then return growThin(w, h) end
 
-	local parent = button.GetParent and button:GetParent()
 	local small = w and h and w <= HIT_SMALL and h <= HIT_SMALL and (kind == "Button" or kind == "CheckButton")
 	if parent == root and small then return -HIT_INSET, -HIT_INSET, -HIT_INSET, -HIT_INSET end
 end
@@ -189,11 +191,17 @@ local function expandHits(entry)
 	local root = entry.frame
 	-- ponytail: walk stops after HIT_DEPTH. Deeper chrome keeps its stock hit rect; raise the cap if a real bar sits lower.
 	local function walk(frame, depth)
-		if depth >= HIT_DEPTH or not (frame and frame.GetChildren) then return end
+		if depth >= HIT_DEPTH or not frame then return end
 
-		for _, child in ipairs({ frame:GetChildren() }) do
-			safe(applyHit, entry, root, child)
-			walk(child, depth + 1)
+		local ok, children = pcall(function() return { frame:GetChildren() } end)
+		if not ok then return end
+
+		for _, child in ipairs(children) do
+			local named = pcall(function() return child:GetName() end)
+			if named then
+				safe(applyHit, entry, root, child)
+				walk(child, depth + 1)
+			end
 		end
 	end
 	walk(root, 0)
@@ -253,8 +261,10 @@ local function unionWidth(name, w)
 
 	local left, union = num(frame:GetLeft()), w
 	for _, child in ipairs({ frame:GetChildren() }) do
-		local right = child.GetRight and child:IsShown() and not SIDE_HIDE[child:GetName() or ""] and num(child:GetRight())
-		if left and right then union = math.max(union, right - left) end
+		local ok, right = pcall(function()
+			return child.GetRight and child:IsShown() and not SIDE_HIDE[child:GetName() or ""] and num(child:GetRight())
+		end)
+		if ok and left and right then union = math.max(union, right - left) end
 	end
 
 	return union

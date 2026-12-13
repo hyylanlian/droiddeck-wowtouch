@@ -5,7 +5,7 @@ if not (ns and ns.app) then return end
 -- value and shows why under the stepper. The hub is closed in combat; a change made from elsewhere then lays out after it.
 local Wheel = ns.Wheel
 local LIMITS = Wheel.LIMITS
-local HINT = "Changes apply now; in combat they apply after combat."
+local HINT = "修改立即生效；战斗中的修改将在战斗结束后生效。"
 
 local register
 
@@ -31,41 +31,42 @@ local function setLink(on)
 end
 
 local function build(_, ui)
-	ui.Section("Spellwheel")
-	ui.Toggle("wheel", "Spellwheel", { desc = "Also in the quick menu" })
-	stepper(ui, "scale", "Cluster scale", { unit = "%", fmt = "%.0f" }, 100)
+	ui.Section("技能轮盘")
+	ui.Toggle("wheel", "技能轮盘", { desc = "快捷菜单中也可用" })
+	stepper(ui, "scale", "轮盘整体缩放", { unit = "%", fmt = "%.0f" }, 100)
 
-	ui.Section("Buttons")
-	stepper(ui, "mainSize", "Main button size", { unit = " dp" })
-	ui.Toggle("linkSlots", "Same size for both rows", { get = function() return Wheel.GetGeo().linkSlots end, set = setLink })
+	ui.Section("按钮")
+	stepper(ui, "mainSize", "主按钮大小", { unit = " dp" })
+	ui.Toggle("linkSlots", "两圈使用相同大小", { get = function() return Wheel.GetGeo().linkSlots end, set = setLink })
 	if Wheel.GetGeo().linkSlots then
-		dp(ui, "innerSlot", "Spell button size")
+		dp(ui, "innerSlot", "技能按钮大小")
 	else
-		dp(ui, "innerSlot", "Inner row size")
-		dp(ui, "outerSlot", "Outer row size")
+		dp(ui, "innerSlot", "内圈大小")
+		dp(ui, "outerSlot", "外圈大小")
 	end
-	stepper(ui, "innerN", "Inner row buttons", {})
-	stepper(ui, "outerN", "Outer row buttons", { desc = "0 turns the row off" })
+	stepper(ui, "innerN", "内圈按钮数", {})
+	stepper(ui, "outerN", "外圈按钮数", { desc = "0 表示关闭该圈" })
+	ui.Toggle("lockButtons", "锁定轮盘与快捷按钮", { desc = "长按不再拖出技能，按住 Shift 可移动" })
 
-	ui.Section("Shape")
-	dp(ui, "innerGap", "Main to inner row", "Gap, edge to edge")
-	dp(ui, "rowGap", "Between rows", "Gap, edge to edge")
-	stepper(ui, "arcStart", "Arc start", { unit = "°" })
-	stepper(ui, "arcSpan", "Arc span", { unit = "°" })
-	stepper(ui, "pages", "Pages", { desc = "Swipe the wheel to turn them" })
+	ui.Section("形状")
+	dp(ui, "innerGap", "主按钮到内圈", "间隙（边缘到边缘）")
+	dp(ui, "rowGap", "圈与圈之间", "间隙（边缘到边缘）")
+	stepper(ui, "arcStart", "弧线起点", { unit = "°" })
+	stepper(ui, "arcSpan", "弧线跨度", { unit = "°" })
+	stepper(ui, "pages", "页数", { desc = "滑动轮盘翻页" })
 
-	ui.Section("Display")
-	ui.Toggle("wheelFold", "Hide inner row with no target")
-	ui.Toggle("wheelRow3Hide", "Hide outer row with no target")
-	ui.Toggle("wheelEmptyFade", "Show empty slots faintly")
-	ui.Toggle("wheelShadow", "Background shadow", { desc = "Helps the buttons read on bright ground" })
+	ui.Section("显示")
+	ui.Toggle("wheelFold", "无目标时隐藏内圈")
+	ui.Toggle("wheelRow3Hide", "无目标时隐藏外圈")
+	ui.Toggle("wheelEmptyFade", "淡淡显示空栏位")
+	ui.Toggle("wheelShadow", "背景阴影", { desc = "让按钮在明亮背景上更清晰" })
 
-	ui.Button("Reset wheel", function()
+	ui.Button("重置轮盘", function()
 		Wheel.ResetGeo()
 		register()
 	end)
 end
 
-local SPEC = { title = "Spellwheel", icon = "Interface\\AddOns\\ForeverGo\\Art\\tab_wheel", order = 20, hint = HINT, build = build }
+local SPEC = { title = "技能轮盘", icon = "Interface\\AddOns\\ForeverGo\\Art\\tab_wheel", order = 20, hint = HINT, build = build }
 register = function() ns.Hub.AddPage("wheel", SPEC) end
 register()

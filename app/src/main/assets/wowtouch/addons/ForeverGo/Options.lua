@@ -10,65 +10,66 @@ local function check(key, label) return { key = key, label = label, kind = "chec
 local function slider(key, label, min, max, step) return { key = key, label = label, kind = "slider", min = min, max = max, step = step } end
 
 local ROWS = {
-	{ header = "Master" },
-	check("touch", "Touch mode"),
-	check("addonUi", "Touch interface (everything below)"),
-	{ header = "Game windows" },
-	check("dockLeft", "Dock windows on the left, scaled"),
-	check("oneWindow", "One window at a time"),
-	slider("windowScale", "Window scale", 1, 2.4, 0.05),
-	check("dim", "Dim behind the docked window"),
-	slider("dimAlpha", "Dim strength", 0.1, 0.8, 0.05),
-	check("bigClose", "Bigger close targets"),
-	check("winCharacter", "Character and inspect"),
-	check("winSpells", "Spellbook, talents, trainer"),
-	check("winMap", "World map and quest log"),
-	check("winSocial", "Friends, guild, communities"),
-	check("winGroup", "Group finder"),
-	check("winCollections", "Collections, journal, achievements"),
-	check("winNpc", "Vendors, quests, mail, trade"),
-	check("winBank", "Bank and auction house"),
-	check("winMenus", "Game menu, options, popups"),
-	check("winOther", "Other windows"),
-	{ header = "Bags" },
-	check("bags", "Dock bags on the left"),
-	check("combinedBags", "One combined bag"),
-	slider("bagScale", "Bag scale", 1, 2.6, 0.05),
-	{ header = "Game HUD" },
-	check("hud", "Use the touch HUD layout"),
-	check("hudTracker", "Move the objective tracker"),
-	check("questBox", "Use the ForeverGo quest box"),
-	check("hudMinimap", "Move the minimap"),
-	check("hudBuffs", "Move buffs and debuffs"),
-	check("hudChat", "Move the chat window"),
-	check("hudMicroMenu", "Move the micro menu and bags bar"),
-	{ header = "Chat" },
-	check("chatPreview", "Fold chat to a short preview"),
-	slider("chatPreviewLines", "Preview lines", 1, 8, 1),
-	{ header = "Extras" },
-	check("beacon", "Window-open beacon pixel"),
-	{ header = "Spellwheel and buttons" },
-	check("wheel", "Spellwheel"),
-	check("wheelFold", "Hide the 1st row (inner 5) with no target"),
-	check("wheelRow3Hide", "Hide the 2nd row (outer 7) with no target"),
-	check("wheelEmptyFade", "Show empty slots faintly"),
-	check("quickButtons", "Quick buttons"),
-	check("petCluster", "Pet button ring"),
-	{ header = "Touch interface" },
-	check("hudHideBars", "Hide the stock action bars"),
-	check("hudUnitFrames", "Place player, target and cast bar"),
-	check("winSideFit", "Shrink wide windows to fit the dock"),
-	check("itemMenu", "Large item menu"),
-	check("touchStyle", "Mouse interface style while touching"),
-	check("padStyle", "Gamepad interface style with a controller"),
-	{ header = "Game feel" },
-	check("feelTargeting", "Touch-friendly targeting and interaction"),
-	check("feelCamera", "Direct camera (no smoothing)"),
-	check("autoLoot", "Auto loot"),
-	check("castOnDown", "Cast on press"),
-	check("stickLock", "Lock the stick in place"),
-	check("bigNameplates", "Large nameplates"),
-	check("hideTutorials", "Hide tutorial pop-ups"),
+	{ header = "总控" },
+	check("touch", "触控模式"),
+	check("addonUi", "触控界面（以下所有项）"),
+	{ header = "游戏窗口" },
+	check("dockLeft", "窗口停靠左侧并放大"),
+	check("oneWindow", "一次只开一个窗口"),
+	slider("windowScale", "窗口缩放", 1, 2.4, 0.05),
+	check("dim", "停靠窗口背后变暗"),
+	slider("dimAlpha", "变暗程度", 0.1, 0.8, 0.05),
+	check("bigClose", "更大的关闭按钮"),
+	check("winCharacter", "角色与观察"),
+	check("winSpells", "法术书、天赋、训练师"),
+	check("winMap", "世界地图与任务日志"),
+	check("winSocial", "好友、公会、社区"),
+	check("winGroup", "队伍查找器"),
+	check("winCollections", "收藏、冒险指南、成就"),
+	check("winNpc", "商人、任务、邮件、交易"),
+	check("winBank", "银行与拍卖行"),
+	check("winMenus", "游戏菜单、选项、弹窗"),
+	check("winOther", "其他窗口"),
+	{ header = "背包" },
+	check("bags", "背包停靠左侧"),
+	check("combinedBags", "合并为一个背包"),
+	slider("bagScale", "背包缩放", 1, 2.6, 0.05),
+	{ header = "游戏 HUD" },
+	check("hud", "使用触控 HUD 布局"),
+	check("hudTracker", "移动任务追踪"),
+	check("questBox", "使用 ForeverGo 任务框"),
+	check("hudMinimap", "移动小地图"),
+	check("hudBuffs", "移动增益与减益"),
+	check("hudChat", "移动聊天窗口"),
+	check("hudMicroMenu", "移动微型菜单与背包栏"),
+	{ header = "聊天" },
+	check("chatPreview", "聊天折叠为简短预览"),
+	slider("chatPreviewLines", "预览行数", 1, 8, 1),
+	{ header = "附加" },
+	check("beacon", "窗口开启信标像素"),
+	{ header = "技能轮盘与按钮" },
+	check("wheel", "技能轮盘"),
+	check("wheelFold", "无目标时隐藏第 1 圈（内 5 个）"),
+	check("wheelRow3Hide", "无目标时隐藏第 2 圈（外 7 个）"),
+	check("wheelEmptyFade", "淡淡显示空栏位"),
+	check("quickButtons", "快捷按钮"),
+	check("lockButtons", "锁定轮盘与快捷按钮"),
+	check("petCluster", "宠物按钮环"),
+	{ header = "触控界面" },
+	check("hudHideBars", "隐藏原始动作条"),
+	check("hudUnitFrames", "放置玩家、目标与施法条"),
+	check("winSideFit", "收窄宽窗口以适配停靠"),
+	check("itemMenu", "大号物品菜单"),
+	check("touchStyle", "触控时使用鼠标界面风格"),
+	check("padStyle", "手柄连接时使用手柄界面风格"),
+	{ header = "游戏手感" },
+	check("feelTargeting", "触控友好的选中与交互"),
+	check("feelCamera", "直接镜头（无平滑）"),
+	check("autoLoot", "自动拾取"),
+	check("castOnDown", "按下即施法"),
+	check("stickLock", "锁定摇杆位置"),
+	check("bigNameplates", "大号姓名板"),
+	check("hideTutorials", "隐藏教程弹窗"),
 }
 ns.OPTION_ROWS = ROWS
 
@@ -172,7 +173,7 @@ local function handle(input)
 	if cmd == "" then
 		if ns.Hub then return ns.Hub.Open() end
 
-		return say("ForeverGo settings are in touch mode. /fgo edit moves the voice button.")
+		return say("ForeverGo 设置在触控模式下可用。/fgo edit 可移动语音按钮。")
 	end
 	if cmd == "on" or cmd == "off" then
 		ns.SetSessionOff(cmd == "off")
@@ -182,7 +183,7 @@ local function handle(input)
 	if cmd == "pad" then return pad() end
 	if cmd == "status" then return status() end
 	if cmd == "open" then
-		if not ns.OpenWindow then return say("open is in touch mode") end
+		if not ns.OpenWindow then return say("open 仅在触控模式下可用") end
 
 		return ns.OpenWindow(rest)
 	end
@@ -193,13 +194,13 @@ local function handle(input)
 	end
 	if cmd == "edit" then
 		local edit = ns.EditMode or ns.PadEdit
-		if not (edit and edit.Toggle) then return say("edit mode is not loaded") end
+		if not (edit and edit.Toggle) then return say("编辑模式未加载") end
 
 		return edit.Toggle()
 	end
 	if cmd == "diag" and rest == "clear" then
 		if ns.db then ns.db.blocked, ns.db.layoutDiag = nil, nil end
-		return say("diag cleared")
+		return say("诊断已清除")
 	end
 
 	say("/ftui [on|off|scale <n>|status|pad|open <window>|dump|hud|edit|diag clear]")

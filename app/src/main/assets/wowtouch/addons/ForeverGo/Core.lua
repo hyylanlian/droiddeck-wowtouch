@@ -56,7 +56,7 @@ ns.DEFAULTS = {
 	hud = true, hudTracker = true, questBox = true, hudMinimap = true, hudBuffs = true, hudChat = true, hudMicroMenu = true,
 	chatPreview = true, chatPreviewLines = 3,
 	beacon = true,
-	wheel = true, wheelFold = false, wheelRow3Hide = true, wheelEmptyFade = true, wheelShadow = true, quickButtons = true, petCluster = true,
+	wheel = true, wheelFold = false, wheelRow3Hide = true, wheelEmptyFade = true, wheelShadow = true, quickButtons = true, lockButtons = false, petCluster = true,
 	hudHideBars = true, hudUnitFrames = true, winSideFit = true, itemMenu = true, touchStyle = true, padStyle = true,
 	feelTargeting = true, feelCamera = true, autoLoot = true, bigNameplates = false, hideTutorials = true, castOnDown = false,
 	questSteps = true, blizzInteract = false, stickLock = false, questBg = 0.35, questBgFade = true,
@@ -309,7 +309,7 @@ ns.Listen("ADDON_LOADED", function(name)
 	-- ns.db, and its FWT_READY listeners wait for the one below instead of running as each file registers them.
 	loadMode(bootKind())
 
-	-- The addon was ForeverywhereTouch: adopt its saved tables once (the app renamed the files), then drop the old names.
+	-- The addon was ForeverGoTouch: adopt its saved tables once (the app renamed the files), then drop the old names.
 	if type(ForeverGoDB) ~= "table" or not next(ForeverGoDB) then ForeverGoDB = ForeverywhereTouchDB end
 	if type(ForeverGoCharDB) ~= "table" or not next(ForeverGoCharDB) then ForeverGoCharDB = ForeverywhereTouchCharDB end
 	ForeverywhereTouchDB, ForeverywhereTouchCharDB = nil, nil

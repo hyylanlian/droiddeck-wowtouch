@@ -174,7 +174,7 @@ function api.Lines(quest)
 	local level = tonumber(quest.level)
 	local out = { title = (level and level > 0 and ("[" .. level .. "] ") or "") .. (quest.title or ""), rows = {} }
 	if quest.complete then
-		out.rows[1] = { text = QUEST_WATCH_QUEST_READY or "Ready for turn-in", ready = true }
+		out.rows[1] = { text = QUEST_WATCH_QUEST_READY or "可交付", ready = true }
 		return out
 	end
 
@@ -677,8 +677,8 @@ box:SetScript("OnUpdate", api.OnUpdate)
 -- Our Edit Mode: Visible, the background's opacity (the panel's slider) and its faded edges. The box stays in the left column
 -- under the party frames, so it does not move or scale.
 api.def = ns.Element({
-	id = "quests", name = "Quest box", frame = box, default = {}, fixed = "Position follows the left column.",
-	setting = { key = "questBg", label = "Background" }, option = { key = "questBgFade", label = "Faded edges" },
+	id = "quests", name = "任务框", frame = box, default = {}, fixed = "位置跟随左侧栏。",
+	setting = { key = "questBg", label = "背景" }, option = { key = "questBgFade", label = "边缘淡出" },
 	resets = { "questBg", "questBgFade" },
 	apply = function() if ns.HudChrome then ns.HudChrome() end end,
 })

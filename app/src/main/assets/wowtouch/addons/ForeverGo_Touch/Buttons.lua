@@ -154,7 +154,7 @@ local function registerQuick(i)
 	local def = quickDefs[i]
 	if not def then
 		def = {
-			id = quickId(i), name = "Quick button " .. i, frame = quick[i], removable = true, minScale = 0.6, maxScale = 1.4,
+			id = quickId(i), name = "快捷按钮 " .. i, frame = quick[i], removable = true, minScale = 0.6, maxScale = 1.4,
 			default = api.quickDefault(i), apply = function(place) applyQuick(i, place) end,
 		}
 		quickDefs[i] = def
@@ -368,7 +368,7 @@ local function applyPet(place)
 end
 
 ns.Element({
-	id = "pet", name = "Pet", frame = petRoot, minScale = 0.6, maxScale = 1.4, apply = applyPet,
+	id = "pet", name = "宠物", frame = petRoot, minScale = 0.6, maxScale = 1.4, apply = applyPet,
 	default = { point = "TOPRIGHT", x = 8, y = 120, scale = 1, visible = true },
 })
 
@@ -445,15 +445,15 @@ linkedElement("menu", "Menu", menu, MENU_DP, LINKED.menu)
 -- SocialsMicroButton is absent and QuickJoin is mainline-only; GuildMicroButton is the social button. The micro menu has no
 -- map button, so that one runs ToggleWorldMap.
 local PANELS = {
-	{ id = "character", frame = "Character", name = "Character", icon = [[Interface\Icons\INV_Misc_Head_Human_01]], names = { "CharacterMicroButton" } },
-	{ id = "spellbook", frame = "Spellbook", name = "Spellbook", icon = [[Interface\Icons\INV_Misc_Book_09]], names = { "SpellbookMicroButton", "PlayerSpellsMicroButton" } },
-	{ id = "professions", frame = "Professions", name = "Professions", icon = [[Interface\Icons\Trade_BlackSmithing]], names = { "ProfessionMicroButton" }, macro = "/run ToggleProfessionsBook()" },
-	{ id = "talents", frame = "Talents", name = "Talents", icon = [[Interface\Icons\Ability_Marksmanship]], names = { "TalentMicroButton" } },
-	{ id = "map", frame = "Map", name = "Map", icon = [[Interface\Icons\INV_Misc_Map_01]], names = { "WorldMapMicroButton", "MiniMapWorldMapButton" }, macro = "/run ToggleWorldMap()" },
-	{ id = "quest", frame = "Quest", name = "Quest Log", icon = [[Interface\Icons\INV_Letter_15]], names = { "QuestLogMicroButton" } },
-	{ id = "social", frame = "Social", name = "Social", icon = [[Interface\Icons\INV_Misc_GroupLooking]], names = { "SocialsMicroButton", "QuickJoinToastButton", "GuildMicroButton" } },
-	{ id = "lfg", frame = "LFG", name = "LFG", icon = [[Interface\Icons\INV_Misc_GroupNeedMore]], names = { "LFDMicroButton", "LFGMicroButton" } },
-	{ id = "gamemenu", frame = "GameMenu", name = "Game Menu", icon = [[Interface\Icons\INV_Misc_Note_01]], names = { "MainMenuMicroButton" } },
+	{ id = "character", frame = "Character", name = "角色", icon = [[Interface\Icons\INV_Misc_Head_Human_01]], names = { "CharacterMicroButton" } },
+	{ id = "spellbook", frame = "Spellbook", name = "法术书", icon = [[Interface\Icons\INV_Misc_Book_09]], names = { "SpellbookMicroButton", "PlayerSpellsMicroButton" } },
+	{ id = "professions", frame = "Professions", name = "专业技能", icon = [[Interface\Icons\Trade_BlackSmithing]], names = { "ProfessionMicroButton" }, macro = "/run ToggleProfessionsBook()" },
+	{ id = "talents", frame = "Talents", name = "天赋", icon = [[Interface\Icons\Ability_Marksmanship]], names = { "TalentMicroButton" } },
+	{ id = "map", frame = "Map", name = "地图", icon = [[Interface\Icons\INV_Misc_Map_01]], names = { "WorldMapMicroButton", "MiniMapWorldMapButton" }, macro = "/run ToggleWorldMap()" },
+	{ id = "quest", frame = "Quest", name = "任务日志", icon = [[Interface\Icons\INV_Letter_15]], names = { "QuestLogMicroButton" } },
+	{ id = "social", frame = "Social", name = "社交", icon = [[Interface\Icons\INV_Misc_GroupLooking]], names = { "SocialsMicroButton", "QuickJoinToastButton", "GuildMicroButton" } },
+	{ id = "lfg", frame = "LFG", name = "组队", icon = [[Interface\Icons\INV_Misc_GroupNeedMore]], names = { "LFDMicroButton", "LFGMicroButton" } },
+	{ id = "gamemenu", frame = "GameMenu", name = "游戏菜单", icon = [[Interface\Icons\INV_Misc_Note_01]], names = { "MainMenuMicroButton" } },
 }
 
 local bags = roundButton("ForeverywhereTouchBags", function() end, "SecureActionButtonTemplate")
@@ -487,10 +487,10 @@ linkedElement("bags", "Bags", bags, SIZE, LINKED.bags)
 --   Spellbook: no secure action; PostClick opens our touch spellbook (ns.Book, Spellbook.lua). Blizzard's stays on its key.
 --   ForeverGo (the crest): no secure action; PostClick opens the settings hub (ns.Hub.Open, its last page).
 local EXTRAS = {
-	collections = { id = "collections", frame = "Collections", name = "Collections", icon = [[Interface\Icons\Ability_Mount_RidingHorse]], names = { "CollectionsMicroButton" } },
-	shop = { id = "shop", frame = "Shop", name = "Shop", icon = [[Interface\Icons\INV_Misc_Coin_02]], names = { "StoreMicroButton", "ShopMicroButton" } },
-	achievements = { id = "achievements", frame = "Achievements", name = "Achievements", icon = [[Interface\Icons\Achievement_General]], names = { "AchievementMicroButton" } },
-	guide = { id = "guide", frame = "Guide", name = "Adventure Guide", icon = [[Interface\Icons\INV_Misc_Book_11]], names = { "EJMicroButton" } },
+	collections = { id = "collections", frame = "Collections", name = "收藏", icon = [[Interface\Icons\Ability_Mount_RidingHorse]], names = { "CollectionsMicroButton" } },
+	shop = { id = "shop", frame = "Shop", name = "商城", icon = [[Interface\Icons\INV_Misc_Coin_02]], names = { "StoreMicroButton", "ShopMicroButton" } },
+	achievements = { id = "achievements", frame = "Achievements", name = "成就", icon = [[Interface\Icons\Achievement_General]], names = { "AchievementMicroButton" } },
+	guide = { id = "guide", frame = "Guide", name = "冒险指南", icon = [[Interface\Icons\INV_Misc_Book_11]], names = { "EJMicroButton" } },
 }
 -- ForeverGo crest (from the launcher icon), 64x64 uncompressed 32-bit TGA.
 local CREST = [[Interface\AddOns\ForeverGo\Crest]]
@@ -499,7 +499,7 @@ local specs = { forevergo = FOREVERGO }
 for id, spec in pairs(EXTRAS) do specs[id] = spec end
 local NO_BINDING = { forevergo = true, gamemenu = true, spellbook = true }
 for i = 1, #PANELS do specs[PANELS[i].id] = PANELS[i] end
-local LABELS = { map = "World Map", lfg = "Group Finder" }
+local LABELS = { map = "世界地图", lfg = "队伍查找" }
 -- dp. top = distance under the top safe edge, bottom = distance over the cog, label = room for the names left of the slot,
 -- slop = drag distance that turns a tap into a scroll, bar = scrollbar width, minThumb = its shortest thumb.
 local RAIL = {
@@ -699,7 +699,7 @@ local function makeEntry(spec)
 	SecureHandlerWrapScript(button, "OnClick", rail, "return nil, true", game and GAME_MENU_SNIPPET or HIDE_SNIPPET)
 	button:HookScript("PostClick", function()
 		mirror(false)
-		if game and InCombatLockdown() then ns.Print("Game Menu: press Back in combat.") end
+		if game and InCombatLockdown() then ns.Print("游戏菜单：战斗中请按返回。") end
 		if spec.id == "forevergo" and ns.Hub then ns.Hub.Open() end
 		if spec.id == "spellbook" and ns.Book then ns.Book.Open() end
 	end)
@@ -965,7 +965,7 @@ for _, entry in ipairs(type(appKeys) == "table" and appKeys or {}) do
 		key.def = ns.Element({
 			id = "key:" .. entry.key, name = name, frame = holder, default = default, link = default.link,
 			minScale = tonumber(entry.minScale) or 0.7, maxScale = tonumber(entry.maxScale) or 1.2,
-			option = entry.key == "STICK" and { key = "stickLock", label = "Lock stick" } or nil,
+			option = entry.key == "STICK" and { key = "stickLock", label = "锁定摇杆" } or nil,
 			apply = function(place) applyKey(key, place) end, onSave = function(place) api.saveKey(entry.key, api.keyScreen(key, place)) end,
 		})
 		keyFrames[#keyFrames + 1] = key
@@ -1129,7 +1129,7 @@ end
 
 linkAdd("stance")
 ns.Element({
-	id = "stance", name = "Stances", frame = stanceRoot, minScale = 0.6, maxScale = 1.4, link = "wheel", linkPoint = "BOTTOMRIGHT",
+	id = "stance", name = "姿态", frame = stanceRoot, minScale = 0.6, maxScale = 1.4, link = "wheel", linkPoint = "BOTTOMRIGHT",
 	default = api.stanceDefault(), apply = applyStance,
 })
 

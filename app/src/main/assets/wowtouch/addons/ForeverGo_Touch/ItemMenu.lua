@@ -9,7 +9,7 @@ local DOUBLE_TAP = 0.35
 -- Menu rows are 20 units tall (MenuVariants.CreateFontString). TARGET_DP of a PHONE_DP-tall landscape screen is the
 -- finger-sized row; the menu is scaled up to that, but never so far that all rows no longer fit the screen height.
 local ROW, PHONE_DP, TARGET_DP, FIT, MAX_SCALE = 20, 411, 48, 0.85, 2.6
-local HINT = "Hold the item to use, equip or sell"
+local HINT = "长按物品可使用、装备或出售"
 
 local ItemMenu = {}
 ns.ItemMenu = ItemMenu
@@ -23,21 +23,21 @@ local function entries(item)
 	local list, link, questID = {}, item.link, item.questID
 	local function add(text, fn) list[#list + 1] = { text = text, fn = fn } end
 
-	add("Link in chat", function() if not ChatFrameUtil.InsertLink(link) then ChatFrameUtil.OpenChat(link) end end)
-	add("Preview", function() DressUpItemLink(link) end)
-	if (item.count or 0) > 1 and not item.locked and item.split then add("Split stack", item.split) end
-	add("Compare", function()
+	add("链接到聊天", function() if not ChatFrameUtil.InsertLink(link) then ChatFrameUtil.OpenChat(link) end end)
+	add("预览", function() DressUpItemLink(link) end)
+	if (item.count or 0) > 1 and not item.locked and item.split then add("拆分堆叠", item.split) end
+	add("对比", function()
 		compareShown = true
 		GameTooltip:SetOwner(item.owner, "ANCHOR_RIGHT")
 		GameTooltip:SetHyperlink(link)
 		GameTooltip_ShowCompareItem(GameTooltip)
 	end)
 	if questID then
-		if C_QuestLog.GetQuestWatchType(questID) then add("Untrack quest", function() C_QuestLog.RemoveQuestWatch(questID) end)
-		else add("Track quest", function() C_QuestLog.AddQuestWatch(questID) end) end
+		if C_QuestLog.GetQuestWatchType(questID) then add("取消追踪任务", function() C_QuestLog.RemoveQuestWatch(questID) end)
+		else add("追踪任务", function() C_QuestLog.AddQuestWatch(questID) end) end
 	end
-	if item.pickup then add("Pick up", item.pickup) end
-	add("Cancel", nop)
+	if item.pickup then add("拾取", item.pickup) end
+	add("取消", nop)
 
 	return list
 end

@@ -6,10 +6,10 @@ if not (ns and ns.app) then return end
 -- Bags and the target buttons can run a spell or macro instead of their own (Buttons.SetButtonAction). The app's keys are moved
 -- and sized in Edit Mode, the quick button grid on the Layout page. The hub is closed in combat; every change lands out of combat.
 local Buttons = ns.Buttons
-local HINT = "Tap a button to change it."
+local HINT = "点按按钮进行修改。"
 local DOES = {
-	menu = "Opens the menu", stance = "Your stances and forms", pet = "Your pet's actions",
-	["key:JUMP"] = "Jump", ["key:USE"] = "Use and interact", ["key:MIC"] = "Voice chat",
+	menu = "打开菜单", stance = "你的姿态与形态", pet = "宠物的动作",
+	["key:JUMP"] = "跳跃", ["key:USE"] = "使用与交互", ["key:MIC"] = "语音聊天",
 }
 
 local selected, register
@@ -32,11 +32,11 @@ end
 local function quickCount() return ns.char and ns.char.quick.n or 0 end
 
 local function actionName(entry)
-	if not entry then return "Empty" end
+	if not entry then return "空" end
 
 	local kind, id = entry.kind, entry.id
-	if kind == "spell" then return entry.name or "Spell" end
-	if kind == "item" then return GetItemInfo and GetItemInfo(id) or "Item" end
+	if kind == "spell" then return entry.name or "技能" end
+	if kind == "item" then return GetItemInfo and GetItemInfo(id) or "物品" end
 
 	return tostring(id)
 end
@@ -62,42 +62,42 @@ local function card(ui, def)
 	local id = def.id
 	ui.Section(def.name)
 	if id:match("^key:") then
-		ui.Info("Does", function() return DOES[id] or "" end, { desc = "The app's key: move and size it on the Layout page" })
-		return ui.Button("Close", function() select(nil) end)
+		ui.Info("作用", function() return DOES[id] or "" end, { desc = "应用按键：在“布局”页移动和缩放" })
+		return ui.Button("关闭", function() select(nil) end)
 	end
 
-	ui.Stepper("button:scale", "Size", {
+	ui.Stepper("button:scale", "大小", {
 		min = def.minScale * 100, max = def.maxScale * 100, step = 5, unit = "%", fmt = "%.0f",
 		get = function() return (ns.Place(id).scale or 1) * 100 end, set = function(v) setPlace(id, "scale", v / 100) end,
 	})
-	ui.Toggle("button:visible", "Visible", {
+	ui.Toggle("button:visible", "可见", {
 		get = function() return ns.Place(id).visible ~= false end, set = function(v) setPlace(id, "visible", v) end,
-		disabled = id == "menu" and function() return "The way to this menu" end or nil,
+		disabled = id == "menu" and function() return "打开此菜单的唯一途径" end or nil,
 	})
 
 	local i = tonumber(id:match("^quick:(%d+)$"))
 	if i then
-		ui.Info("Action", function() return actionName(Buttons.QuickEntry(i)) end)
-		ui.Button("Change action", function() pick(def, placeQuick(i)) end)
-		ui.Button("Remove button", function()
+		ui.Info("动作", function() return actionName(Buttons.QuickEntry(i)) end)
+		ui.Button("更改动作", function() pick(def, placeQuick(i)) end)
+		ui.Button("移除按钮", function()
 			if ns.RemoveQuick(i) then select(nil) end
 		end)
 	elseif Buttons.Customizable(id) then
-		ui.Info("Action", function()
+		ui.Info("动作", function()
 			local cfg = Buttons.ButtonAction(id)
-			return cfg and cfg.name or "Its own"
+			return cfg and cfg.name or "自身动作"
 		end)
-		ui.Button("Choose spell or macro", function()
+		ui.Button("选择技能或宏", function()
 			pick(def, function(item)
 				local cfg = ns.Actions.Describe(item)
 				if cfg then Buttons.SetButtonAction(id, cfg) end
 			end)
 		end)
-		ui.Button("Use its own action", function() Buttons.SetButtonAction(id, nil) end, { disabled = function() return not Buttons.ButtonAction(id) and "" or nil end })
+		ui.Button("使用自身动作", function() Buttons.SetButtonAction(id, nil) end, { disabled = function() return not Buttons.ButtonAction(id) and "" or nil end })
 	else
-		ui.Info("Does", function() return DOES[id] or "" end)
+		ui.Info("作用", function() return DOES[id] or "" end)
 	end
-	ui.Button("Close", function() select(nil) end)
+	ui.Button("关闭", function() select(nil) end)
 end
 
 local function list(ui, kind)
@@ -111,27 +111,27 @@ local function build(_, ui)
 	local def = selected and defOf(selected)
 	if def then card(ui, def) end
 
-	ui.Section("Spellwheel cluster")
+	ui.Section("技能轮盘区")
 	list(ui, "wheel")
 
-	ui.Section("Quick buttons")
-	ui.Toggle("quickButtons", "Quick buttons")
-	ui.Stepper("quickCount", "How many", {
+	ui.Section("快捷按钮")
+	ui.Toggle("quickButtons", "快捷按钮")
+	ui.Stepper("quickCount", "数量", {
 		min = 0, max = Buttons.MAX_QUICK, parent = "quickButtons", get = quickCount,
 		set = function(v)
 			local ok = v > quickCount() and ns.AddQuick() or v < quickCount() and ns.RemoveQuick(quickCount())
-			if not ok then return false, "Not now" end
+			if not ok then return false, "暂不可用" end
 
 			register()
 		end,
 	})
 	list(ui, "quick")
 
-	ui.Section("Pet")
-	ui.Toggle("petCluster", "Pet ring")
+	ui.Section("宠物")
+	ui.Toggle("petCluster", "宠物环")
 	list(ui, "pet")
 end
 
-local SPEC = { title = "Buttons", icon = "Interface\\AddOns\\ForeverGo\\Art\\tab_buttons", order = 30, hint = HINT, build = build }
+local SPEC = { title = "按钮", icon = "Interface\\AddOns\\ForeverGo\\Art\\tab_buttons", order = 30, hint = HINT, build = build }
 register = function() ns.Hub.AddPage("buttons", SPEC) end
 register()

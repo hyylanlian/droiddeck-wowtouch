@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: ForeverGo
-## Notes: Touch-friendly windows, HUD and key bindings for the ForeverGo app. Loads ForeverGo_Touch or ForeverGo_Controller for the mode.
+## Notes: ForeverGo 应用的触控窗口、HUD 与按键设置。按当前模式加载 ForeverGo_Touch 或 ForeverGo_Controller。
 ## IconTexture: Interface\AddOns\ForeverGo\Crest
 ## Version: 0.4.0
 ## SavedVariables: ForeverGoDB, ForeverywhereTouchDB

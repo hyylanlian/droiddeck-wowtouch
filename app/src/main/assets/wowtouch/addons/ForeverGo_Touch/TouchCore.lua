@@ -368,7 +368,7 @@ end)
 
 -- /fgo open and the Options > AddOns page, which opens the settings hub (Hub.lua). The Options page stays a canvas of our own
 -- frames, never a vertical-layout category: Options' search reads every setting initializer and tainted on ours (FCT).
-local HEADER = "Touch-friendly settings for ForeverGo. They open in their own window beside the game."
+local HEADER = "ForeverGo 的触控设置，会在游戏旁独立窗口中打开。"
 local CATEGORY_NAME = "ForeverGo"
 local OPEN_NAMES = "character, spells, map, bags, menu, settings, social, collections, group"
 
@@ -397,7 +397,7 @@ local OPENERS = {
 function ns.OpenWindow(what)
 	local opener = OPENERS[what or ""]
 	if not opener then return say("open <" .. OPEN_NAMES .. ">") end
-	if InCombatLockdown() then return say("not in combat") end
+	if InCombatLockdown() then return say("战斗中不可用") end
 
 	local ok, err = pcall(opener)
 	if not ok then say("open " .. what .. " failed: " .. tostring(err)) end
@@ -420,7 +420,7 @@ local function buildPage()
 	local open = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
 	open:SetPoint("TOPLEFT", 16, -80)
 	open:SetSize(240, 40)
-	open:SetText("Open ForeverGo settings")
+	open:SetText("打开 ForeverGo 设置")
 	open:SetScript("OnClick", function() ns.Hub.Open() end)
 
 	return page

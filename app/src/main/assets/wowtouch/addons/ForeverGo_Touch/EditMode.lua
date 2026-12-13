@@ -22,9 +22,9 @@ local PANEL_X, PANEL_Y, PANEL_W, PANEL_H, PANEL_PAD = 9, 40, 170, 210, 9
 -- so the label hangs 6 + its width out of the frame; 36 fits "200%" in GameFontNormal. Steppers get a 40 dp tap target.
 local SLIDER_VALUE_ROOM, STEP_HIT = 42, 40
 local KIT_IDLE, KIT_SELECTED = "editmode-actionbar-highlight", "editmode-actionbar-selected"
-local COMBAT_MSG = "You can't edit the HUD in combat."
-local DRAFT_MSG = "Unsaved layout kept: tap Edit Mode to finish it."
-local REMOVE_NOTE = "Remove is only for quick buttons."
+local COMBAT_MSG = "战斗中无法编辑 HUD。"
+local DRAFT_MSG = "已保留未保存的布局：点按编辑模式继续。"
+local REMOVE_NOTE = "仅快捷按钮可以移除。"
 local SELECTION_LAYOUT = {
 	TopRightCorner = { atlas = "%s-NineSlice-Corner", mirrorLayout = true, x = 8, y = 8 },
 	TopLeftCorner = { atlas = "%s-NineSlice-Corner", mirrorLayout = true, x = -8, y = 8 },
@@ -448,7 +448,7 @@ function EM.ShowBox(def)
 	local minS, maxS = EM.ScaleRange(def)
 	local setting = def.setting
 	box.title:SetText(def.name or def.id)
-	box.sliderLabel:SetText(setting and setting.label or "Scale")
+	box.sliderLabel:SetText(setting and setting.label or "缩放")
 	S.initing = true
 	if box.slider and box.slider.Init then
 		local formatters = {}
@@ -580,7 +580,7 @@ local function buildBox()
 	local x, w = ns.Dp(PANEL_PAD), ns.Dp(PANEL_W - 2 * PANEL_PAD)
 	local label = box:CreateFontString(nil, "ARTWORK", "GameFontNormal")
 	label:SetPoint("TOPLEFT", x, -ns.Dp(34))
-	label:SetText("Scale")
+	label:SetText("缩放")
 	box.sliderLabel = label
 	local slider = make("Frame", box, "MinimalSliderWithSteppersTemplate")
 	slider:SetSize(w - SLIDER_VALUE_ROOM, ns.Dp(10))
@@ -599,7 +599,7 @@ local function buildBox()
 	check:SetScript("OnClick", onVisible)
 	local text = box:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
 	text:SetPoint("LEFT", check, "RIGHT", ns.Dp(2), 0)
-	text:SetText("Visible")
+	text:SetText("可见")
 	box.visible = check
 
 	local option = make("CheckButton", box, "UICheckButtonTemplate")
@@ -610,8 +610,8 @@ local function buildBox()
 	optionText:SetPoint("LEFT", option, "RIGHT", ns.Dp(2), 0)
 	box.option, box.optionText = option, optionText
 
-	box.reset = redButton(box, "Reset position", w, ns.Dp(BTN_H), onReset)
-	box.remove = redButton(box, "Remove", w, ns.Dp(BTN_H), onRemove)
+	box.reset = redButton(box, "重置位置", w, ns.Dp(BTN_H), onReset)
+	box.remove = redButton(box, "移除", w, ns.Dp(BTN_H), onRemove)
 	box.remove:SetPoint("TOPLEFT", x, -ns.Dp(132))
 	box.note = box:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
 	box.note:SetPoint("TOPLEFT", x, -ns.Dp(158))
@@ -725,9 +725,9 @@ local function build()
 	border:SetAllPoints()
 	local label = bar:CreateFontString(nil, "ARTWORK", "GameFontNormal")
 	label:SetPoint("LEFT", ns.Dp(2 * BAR_PAD), 0)
-	label:SetText("Edit Mode · tap an element")
-	local buttons = { { "exit", "Exit", function() EM.Exit() end }, { "save", SAVE or "Save", function() EM.Save() end },
-		{ "cancel", CANCEL or "Cancel", function() EM.Cancel() end }, { "undo", "Undo", function() EM.Undo() end } }
+	label:SetText("编辑模式 · 点按元素")
+	local buttons = { { "exit", "退出", function() EM.Exit() end }, { "save", SAVE or "保存", function() EM.Save() end },
+		{ "cancel", CANCEL or "取消", function() EM.Cancel() end }, { "undo", "撤销", function() EM.Undo() end } }
 	local w, h, gap, reach = ns.Dp(BTN_W), ns.Dp(BTN_H), ns.Dp(BTN_GAP), -ns.Dp((BAR_H - BTN_H) / 2)
 	local prev
 	for _, spec in ipairs(buttons) do
@@ -859,9 +859,9 @@ local function handOff()
 end
 
 function EM.ReloadText(names)
-	if #names == 1 then return ("Reload UI to apply the new %s position?"):format(names[1]) end
+	if #names == 1 then return ("重载界面以应用「%s」的新位置？"):format(names[1]) end
 
-	return ("Reload UI to apply the new %s positions?"):format(table.concat(names, " and "))
+	return ("重载界面以应用「%s」的新位置？"):format(table.concat(names, "、"))
 end
 
 function EM.Save()
@@ -873,7 +873,7 @@ function EM.Save()
 	begin()
 	notify()
 	-- The app reads the keys from SavedVariables, which the client writes only on a reload or logout.
-	if #moved > 0 then ns.Confirm(EM.ReloadText(moved), ReloadUI, RELOADUI or "Reload UI", CANCEL) end
+	if #moved > 0 then ns.Confirm(EM.ReloadText(moved), ReloadUI, RELOADUI or "重载界面", CANCEL) end
 end
 
 function EM.Discard()
@@ -887,7 +887,7 @@ end
 
 function EM.Cancel()
 	if not S.open then return end
-	if S.dirty then return ns.Confirm("Discard changes?", EM.Discard) end
+	if S.dirty then return ns.Confirm("放弃更改？", EM.Discard) end
 
 	EM.Discard()
 end
@@ -913,7 +913,7 @@ ns.Listen("PLAYER_REGEN_ENABLED", function()
 	if not S.resume then return end
 
 	S.resume = false
-	ns.Print("Resume editing: /ftui edit")
+	ns.Print("继续编辑：/ftui edit")
 end)
 
 ns.Listen("FWT_LAYOUT", function(id)

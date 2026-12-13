@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: ForeverGo Touch
-## Notes: ForeverGo's touch interface. ForeverGo loads it in touch mode.
+## Notes: ForeverGo 的触控界面。触控模式下由 ForeverGo 加载。
 ## IconTexture: Interface\AddOns\ForeverGo\Crest
 ## Version: 0.4.0
 ## Dependencies: ForeverGo

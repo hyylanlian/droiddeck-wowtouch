@@ -30,6 +30,11 @@ The full list is `.github/wowtouch-allowlist.txt`, the commit the fork was cut f
 `tools/check_upstream_drift.sh` fails when the diff leaves the list. The `Upstream drift` workflow runs that script on
 every push and pull request, so an accidental edit to upstream code is caught before it becomes a conflict.
 
+The feature has a second upstream: the three game addons under `app/src/main/assets/wowtouch/addons` are a vendored
+copy of `racha/ForeverGo`, and they follow it by copying files, not by merging this repository. `wowtouch.md` covers
+that copy, the `lockButtons`-style three-place change a new setting needs, and the Chinese localization that has to be
+re-applied to every addon file an update brings back in English.
+
 ## Pulling upstream
 
 ```sh

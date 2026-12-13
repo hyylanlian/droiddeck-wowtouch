@@ -115,17 +115,17 @@ end
 -- Rect keys the player can move in our Edit Mode: the element id, the frame its mover covers, and the corner applyChrome
 -- anchors that frame by.
 local MOVABLE = {
-	{ key = "player", id = "blz:player", frame = "PlayerFrame", name = "Player frame", corner = "TOPLEFT" },
-	{ key = "target", id = "blz:target", frame = "TargetFrame", name = "Target frame", corner = "TOPLEFT" },
-	{ key = "focus", id = "blz:focus", frame = "FocusFrame", name = "Focus frame", corner = "TOPLEFT" },
-	{ key = "minimap", id = "blz:minimap", frame = "MinimapCluster", name = "Minimap", corner = "TOPRIGHT" },
-	{ key = "buff", id = "blz:buffs", frame = "BuffFrame", name = "Buffs", corner = "TOPRIGHT" },
-	{ key = "debuff", id = "blz:debuffs", frame = "DebuffFrame", name = "Debuffs", corner = "TOPRIGHT" },
-	{ key = "xp", id = "blz:xp", frame = "ForeverGoXPBar", name = "XP bar", corner = "TOPLEFT" },
-	{ key = "chat", id = "blz:chat", frame = "ChatFrame1", name = "Chat", corner = "BOTTOMLEFT" },
-	{ key = "cast", id = "blz:castbar", frame = "PlayerCastingBarFrame", name = "Cast bar", corner = "BOTTOM" },
-	{ key = "loot", id = "blz:loot", frame = "LootFrame", name = "Loot window", corner = "TOPLEFT" },
-	{ key = "vehicle", id = "blz:vehicle", frame = "MainMenuBarVehicleLeaveButton", name = "Leave vehicle", corner = "TOPLEFT" },
+	{ key = "player", id = "blz:player", frame = "PlayerFrame", name = "玩家框架", corner = "TOPLEFT" },
+	{ key = "target", id = "blz:target", frame = "TargetFrame", name = "目标框架", corner = "TOPLEFT" },
+	{ key = "focus", id = "blz:focus", frame = "FocusFrame", name = "焦点框架", corner = "TOPLEFT" },
+	{ key = "minimap", id = "blz:minimap", frame = "MinimapCluster", name = "小地图", corner = "TOPRIGHT" },
+	{ key = "buff", id = "blz:buffs", frame = "BuffFrame", name = "增益", corner = "TOPRIGHT" },
+	{ key = "debuff", id = "blz:debuffs", frame = "DebuffFrame", name = "减益", corner = "TOPRIGHT" },
+	{ key = "xp", id = "blz:xp", frame = "ForeverGoXPBar", name = "经验条", corner = "TOPLEFT" },
+	{ key = "chat", id = "blz:chat", frame = "ChatFrame1", name = "聊天框", corner = "BOTTOMLEFT" },
+	{ key = "cast", id = "blz:castbar", frame = "PlayerCastingBarFrame", name = "施法条", corner = "BOTTOM" },
+	{ key = "loot", id = "blz:loot", frame = "LootFrame", name = "拾取窗口", corner = "TOPLEFT" },
+	{ key = "vehicle", id = "blz:vehicle", frame = "MainMenuBarVehicleLeaveButton", name = "离开载具", corner = "TOPLEFT" },
 }
 ns.HUD_MOVABLE = MOVABLE
 

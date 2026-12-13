@@ -4315,6 +4315,7 @@
     <string name="wowtouch_wheel_row3_hide">无目标时隐藏第 2 圈（外 7 个）</string>
     <string name="wowtouch_wheel_empty_fade">淡淡显示空栏位</string>
     <string name="wowtouch_quick_buttons">快捷按钮</string>
+    <string name="wowtouch_lock_buttons">锁定轮盘和快捷按钮</string>
     <string name="wowtouch_pet_cluster">宠物按钮</string>
     <string name="wowtouch_cast_on_down">按下按钮时施法，而非松开时</string>
     <string name="wowtouch_dock_left">将窗口停靠在左侧并放大</string>

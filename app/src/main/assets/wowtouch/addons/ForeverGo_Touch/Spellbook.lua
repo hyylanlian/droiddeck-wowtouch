@@ -1102,9 +1102,11 @@ end
 -- with its button's; the drag is ours, carrying the entry (Buttons.QuickEntry, Wheel.Entry). The release (Book.LiftTick): on
 -- the Remove pill it goes; on a wheel slot of our own set it goes there and what the slot held comes back to where the lift
 -- started (a swap; a quick button with nothing to take goes); anywhere else a quick button moves there, saved
--- (EditMode.MoveTo), and a wheel action stays. Empty quick buttons drag the same way, as the empty disc.
+-- (EditMode.MoveTo), and a wheel action stays. Empty quick buttons drag the same way, as the empty disc. With lockButtons on
+-- ("lock" 1) a drag does nothing; the pickup modifier still lifts.
 Book.QUICK_DRAG = [[
 if owner:GetAttribute("editing") == 1 or PlayerInCombat() then return false end
+if owner:GetAttribute("lock") == 1 and not IsModifiedClick("PICKUPACTION") then return false end
 owner:SetAttribute("lift", self:GetAttribute("fgquick"))
 return false
 ]]
@@ -1243,6 +1245,10 @@ if quickHeader and quickHeader.WrapScript and ns.Buttons then
 	ns.Listen("FWT_EDIT", function(on)
 		ns.AfterCombat("quick:editing", function() quickHeader:SetAttribute("editing", on and 1 or 0) end)
 	end)
+	local function syncLock() ns.AfterCombat("quick:lock", function() quickHeader:SetAttribute("lock", ns.Get("lockButtons") and 1 or 0) end) end
+	ns.Listen("FWT_SETTING", function(key) if key == "lockButtons" then syncLock() end end)
+	ns.Listen("FWT_ENABLED", syncLock)
+	syncLock()
 	ns.Listen("FWT_QUICK", function() if book and book:IsShown() then Book.Paint() end end)
 end
 
