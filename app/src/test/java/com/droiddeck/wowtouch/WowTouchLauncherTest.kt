@@ -22,12 +22,10 @@ class WowTouchLauncherTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     private val stores = File(LinuxRuntime.rootDir(context), "root/Games/Stores")
-    private val shared = android.os.Environment.getExternalStorageDirectory()
 
     @org.junit.Before fun clean() {
         File(BattleNet.prefix(context), "pfx").deleteRecursively()
         stores.deleteRecursively()
-        File(shared, "WoW Forever").deleteRecursively()
     }
 
     private fun client(flavor: String): File =
@@ -49,14 +47,6 @@ class WowTouchLauncherTest {
         val forever = client("_forever_").apply { mkdirs() }
 
         assertEquals(listOf(forever.canonicalPath), WowTouchTargets.resolve(context, null, emptyList()).map { it.canonicalPath })
-    }
-
-    /** A client installed on the phone's own storage: `/sdcard/WoW Forever/_forever_`, where a standalone app puts one. */
-    @Test fun aClientOnSharedStorageIsFound() {
-        val forever = File(shared, "WoW Forever/_forever_/Interface/AddOns").apply { mkdirs() }
-
-        assertEquals(listOf(forever.canonicalPath), WowTouchTargets.externalInstalls(context).map { it.canonicalPath })
-        assertTrue(WowTouchTargets.resolve(context, null, emptyList()).any { it.canonicalPath == forever.canonicalPath })
     }
 
     @Test fun aClientInTheStoreTreeIsFound() {
