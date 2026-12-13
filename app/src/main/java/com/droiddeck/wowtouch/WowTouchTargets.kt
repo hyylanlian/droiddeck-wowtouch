@@ -98,8 +98,27 @@ object WowTouchTargets {
         // The stores put their installs in the guest's own tree (`Z:\root\Games\Stores\…`), which no drive walk reaches.
         runCatching { walk(stores, 0, found) }
             .onFailure { Log.w(TAG, "store games walk failed", it) }
+        // A client installed on the phone's own storage (`/sdcard/WoW Forever/_forever_`) is outside every prefix: the game
+        // reads its addons there, so the sync has to reach it too, whatever launcher started it.
+        runCatching { externalInstalls(context).forEach { found += it } }
+            .onFailure { Log.w(TAG, "external storage probe failed", it) }
         Diag.i(TAG, "probe found ${found.size}: ${found.joinToString { it.path }}")
         return found.toList()
+    }
+
+    /**
+     * WoW installs on shared storage: the root's own folders (`WoW Forever`, `World of Warcraft`) and their `Games` children,
+     * where a client copied out of a container or installed by a standalone app lives. Bounded to two levels; never throws.
+     */
+    fun externalInstalls(context: Context): List<File> {
+        val ext = runCatching { android.os.Environment.getExternalStorageDirectory() }.getOrNull() ?: return emptyList()
+        val dirs = LinkedHashSet<File>()
+        dirs += ext
+        ext.listFiles().orEmpty().filter { it.isDirectory }.forEach { dirs += it }
+        dirs.toList().forEach { dir -> File(dir, "Games").takeIf { it.isDirectory }?.let { dirs += it } }
+        val out = LinkedHashSet<File>()
+        dirs.forEach { out += addOnsIn(it) }
+        return out.toList()
     }
 
     /** Drives the prefix maps, as lower-case letters; `z:` is the runtime root, so it is only ever probed, never walked. */
