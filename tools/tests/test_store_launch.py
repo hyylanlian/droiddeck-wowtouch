@@ -246,6 +246,9 @@ class Browser(unittest.TestCase):
             self.assertEqual(1, len(reqs))
             self.assertEqual({'op': 'open-url', 'url': 'https://www.epicgames.com/activate'}, json.loads(reqs[0].read_text()))
             self.assertEqual('https://www.epicgames.com', xdg.where('https://www.epicgames.com/activate?code=SECRET'))
+            log = (Path(root) / 'open-url.log').read_text()
+            self.assertIn(' https://www.epicgames.com\n', log)
+            self.assertNotIn('code=SECRET', log)
 
     def run_open(self, xdg, url, path):
         calls = []

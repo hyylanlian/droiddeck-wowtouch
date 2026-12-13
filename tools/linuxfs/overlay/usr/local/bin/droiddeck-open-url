@@ -18,6 +18,17 @@ def hand_over(url, launch_dir):
     os.rename(tmp, req / (rid + ".json"))
 
 
+def note(url, launch_dir):
+    """Keeps a line per hand-off, so a page that never reaches Android can be traced after the session."""
+    if not launch_dir:
+        return
+    try:
+        with open(os.path.join(launch_dir, "open-url.log"), "a") as f:
+            f.write("%s %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), where(url)))
+    except OSError:
+        pass
+
+
 def same_file(a, b):
     try:
         return os.path.samefile(a, b)
@@ -45,6 +56,7 @@ def main(argv):
         except OSError:
             launch_dir = ""
     print("droiddeck xdg-open: %s" % where(url), file=sys.stderr, flush=True)
+    note(url, launch_dir)
     if url.startswith(("https://", "http://")) and launch_dir:
         hand_over(url, launch_dir)
         return 0

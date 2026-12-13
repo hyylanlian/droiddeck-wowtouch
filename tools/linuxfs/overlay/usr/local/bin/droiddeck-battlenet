@@ -1337,7 +1337,7 @@ def wait_ready(pfx, wait=None, poll=None, settle=None):
 
 
 def follow(pfx, poll=None, grace=None, tidy=None, ask=None):
-    seen, gone_at = False, None
+    seen, gone_at, links = False, None, False
     asked, asks = None, 1
     grace = GAME_GRACE if grace is None else grace
     tidy = Tidy() if tidy is None else tidy
@@ -1347,6 +1347,10 @@ def follow(pfx, poll=None, grace=None, tidy=None, ask=None):
         now = time.monotonic()
         if tidy(processes, now):
             processes = wine_processes(pfx)
+        pages = sorted({program(argv) for _, argv in processes if program(argv) == "winebrowser.exe"})
+        if pages and not (seen or links):
+            links = True
+            say("Battle.net opened a link in a browser; Android should show it")
         games = sorted({program(argv) for _, argv in processes if is_game(argv)})
         if games:
             if not seen:
