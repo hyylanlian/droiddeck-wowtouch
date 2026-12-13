@@ -1856,6 +1856,17 @@ class AgentJobTest(Harness):
         self.assertEqual(calls, [("install", "gryphon", "gryphon", "/g/Rumble", "enUS", "USA", "US"), ("update", "wow_classic")])
 
 
+class WineBrowserTest(Temp):
+    def test_opening_a_sign_in_page_is_not_the_game_starting(self):
+        argv = ["C:\\windows\\system32\\winebrowser.exe", "-nohome", "https://oauth.battle.net/login"]
+        self.assertFalse(BNET["is_game"](argv))
+        self.assertIn("winebrowser.exe", BNET["NOT_GAME"])
+
+    def test_the_game_itself_is_still_the_game(self):
+        argv = ["Z:\\Games\\World of Warcraft\\_forever_\\Wow.exe", "-uid", "wow1"]
+        self.assertTrue(BNET["is_game"](argv))
+
+
 class BrowserTest(Temp):
     def prefix(self):
         compat = self.tmp / "steamapps/compatdata" / BNET["APP_ID"]

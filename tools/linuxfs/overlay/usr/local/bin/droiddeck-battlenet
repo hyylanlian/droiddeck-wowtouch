@@ -60,7 +60,9 @@ LAUNCH_ASKS = 3
 CLIENT_PATH = re.compile(r"[a-z]:\\(program files \(x86\)\\battle\.net\\([^\\]+$|battle\.net\.\d+\\)|programdata\\battle\.net\\)")
 IDLE = {"agent.exe", "conhost.exe", "explorer.exe", "lsass.exe", "plugplay.exe", "rpcss.exe", "services.exe",
         "start.exe", "steam.exe", "svchost.exe", "tabtip.exe", "winedevice.exe", "wineserver"}
-NOT_GAME = IDLE | {"rundll32.exe", "wineboot.exe", "winemenubuilder.exe"}
+# winebrowser.exe is Wine opening a URL, not the game: Battle.net starts it for a sign-in page, and mistaking it for
+# the game closed the launcher a second later while the page never reached a browser.
+NOT_GAME = IDLE | {"rundll32.exe", "wineboot.exe", "winemenubuilder.exe", "winebrowser.exe"}
 MIN_INSTALLER = 1 << 20
 SETUP = "Battle.net-Setup.exe"
 REQUEST = "battlenet-request"
