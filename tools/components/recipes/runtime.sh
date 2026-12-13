@@ -8,8 +8,8 @@ VK_INCLUDE=$(ls -d "${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-$ANDROID_NDK_
   tools/gpuload/build.sh --native "$D/usr/local/lib/droiddeck-gpuload"
 VK_INCLUDE=$(ls -d "${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-$ANDROID_NDK_ROOT}}"/toolchains/llvm/prebuilt/*/sysroot/usr/include | head -1) \
   tools/upscale/layer/build-glibc.sh "$D/usr/local/lib/droiddeck-upscale-layer"
-for script in tools/linuxfs/overlay/usr/local/bin/droiddeck-* tools/linuxfs/overlay/usr/local/bin/steam-compatibility; do
-  install -Dm644 "$script" "$D/usr/local/bin/$(basename "$script")"
+for script in tools/linuxfs/overlay/usr/local/bin/*; do
+  [ -f "$script" ] && install -Dm644 "$script" "$D/usr/local/bin/$(basename "$script")"
 done
 for f in tools/linuxfs/overlay/usr/bin/* tools/linuxfs/overlay/usr/bin/steamos-polkit-helpers/*; do
   [ -f "$f" ] && install -Dm644 "$f" "$D/${f#tools/linuxfs/overlay/}"
