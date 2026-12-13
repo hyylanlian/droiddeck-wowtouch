@@ -27,4 +27,5 @@ app/src/main/res/values-zh-rCN/strings.xml
 .github/wowtouch-allowlist.txt
 tools/check_upstream_drift.sh
 docs/development/upstream-sync.md
+docs/development/device-diagnostics.md
 .gitignore

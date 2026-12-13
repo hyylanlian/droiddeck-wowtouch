@@ -4,10 +4,18 @@ This fork adds the ForeverGo WoW touch stack to DroidDeck; it does not develop D
 the fork stays mergeable by keeping its own edits inside `app/src/main/java/com/droiddeck/wowtouch` and a handful of
 hooks, and by pulling upstream often.
 
-## The rule
+## The rules
 
-Change a DroidDeck file only when the feature cannot be built without it, and then in the smallest way that a
-different upstream commit will still merge. Everything else lives in the `wowtouch` package.
+Two rules hold this fork together. Everything below is detail behind them.
+
+1. **Do not develop DroidDeck here.** Change a DroidDeck file only when the feature cannot be built without it, and then
+   in the smallest way that a different upstream commit will still merge. Everything else lives in the `wowtouch`
+   package. Upstream ships several times a week; a fork that edits their code stops being mergeable within days.
+2. **Do not develop on the phone.** Read the device, never write to it: not the container's `usr/local/bin`, not a Wine
+   prefix, not a script that "just tests a theory". A patched install answers for no build and every later observation
+   becomes unreadable. Judge behaviour on a clean install. Details in `device-diagnostics.md`.
+
+The rest of this document is the first rule; `device-diagnostics.md` is the second.
 
 The hooks that are allowed today, and the reason each cannot live in the package:
 
@@ -39,3 +47,21 @@ the base forward is what keeps the report short: it only lists what this fork st
 Prefer reporting it upstream and waiting for their fix. If this project needs it sooner, keep the patch minimal, add the
 path to the allowlist with the reason, and drop the patch once upstream ships its own fix — the guard then flags the
 path again and the patch is removed instead of carried forever.
+
+## The guard only sees the repository
+
+`tools/check_upstream_drift.sh` compares the tree against `.github/upstream-base.txt`, so it catches an edited DroidDeck
+file and nothing else. The same scripts also live on the phone, inside the running container and inside each Wine
+prefix, and an edit there is invisible to the guard and to review. Patching them to test a theory is how a coherent
+install turns into one that answers for no build at all. `device-diagnostics.md` covers that side: read the device,
+never write to it, and judge the product on a clean install.
+
+## What a day of that cost
+
+A sign-in report ("Battle.net's browser sign-in does nothing") was pursued by editing the container: scripts deleted
+and rewritten, a `WineBrowser` value added to a prefix that upstream never writes one for, `winebrowser.exe` repointed
+at another component's copy. Each edit produced a new sample on a device that no longer matched any build, so each
+sample had to be re-explained, and the conclusion that finally held — a clean uninstall and reinstall works — arrived
+last. The code was never the difference: the fork's hand-off scripts were byte-identical to upstream's release
+throughout. The rule that would have prevented it is the first one in `device-diagnostics.md`: diagnose read-only, and
+judge on a clean install.
