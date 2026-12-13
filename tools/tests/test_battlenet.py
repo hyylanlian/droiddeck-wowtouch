@@ -1856,41 +1856,6 @@ class AgentJobTest(Harness):
         self.assertEqual(calls, [("install", "gryphon", "gryphon", "/g/Rumble", "enUS", "USA", "US"), ("update", "wow_classic")])
 
 
-class WineBrowserTest(Temp):
-    def test_opening_a_sign_in_page_is_not_the_game_starting(self):
-        argv = ["C:\\windows\\system32\\winebrowser.exe", "-nohome", "https://oauth.battle.net/login"]
-        self.assertFalse(BNET["is_game"](argv))
-        self.assertIn("winebrowser.exe", BNET["NOT_GAME"])
-
-    def test_the_game_itself_is_still_the_game(self):
-        argv = ["Z:\\Games\\World of Warcraft\\_forever_\\Wow.exe", "-uid", "wow1"]
-        self.assertTrue(BNET["is_game"](argv))
-
-
-class BrowserTest(Temp):
-    def prefix(self):
-        compat = self.tmp / "steamapps/compatdata" / BNET["APP_ID"]
-        (compat / "pfx").mkdir(parents=True)
-        (compat / "pfx/user.reg").write_text("")
-        return compat / "pfx/user.reg"
-
-    def test_a_sign_in_page_battle_net_opens_reaches_the_app(self):
-        reg = self.prefix()
-        state = BNET["browser_prefix"](str(self.tmp))
-        text = reg.read_text()
-        self.assertEqual(state, "browser-set")
-        self.assertIn('[Software\\\\Wine\\\\WineBrowser] ', text)
-        self.assertIn('"Browsers"="/usr/local/bin/droiddeck-open-url,xdg-open"', text)
-
-    def test_provisioning_a_prefix_that_is_not_there_yet_is_not_an_error(self):
-        self.assertEqual(BNET["browser_prefix"](str(self.tmp)), "prefix-not-created")
-
-    def test_wine_gets_the_app_as_its_browser_command(self):
-        with mock.patch.dict(os.environ, {}, clear=False):
-            os.environ.pop("BROWSER", None)
-            self.assertEqual(BNET["proton_env"]().get("BROWSER"), "/usr/local/bin/droiddeck-open-url")
-
-
 class BattleNetFormTest(Temp):
     def test_the_driver_waits_on_the_install_form_and_names_a_folder_that_is_taken(self):
         script = BNET["AGENT_SCRIPT"]

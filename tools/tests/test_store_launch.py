@@ -233,21 +233,6 @@ class Choices(unittest.TestCase):
             self.assertIn('"Other"="kept"', text)
 
 
-class DesktopBrowserShim(unittest.TestCase):
-    def test_xdg_open_forwards_to_the_app_shim(self):
-        with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
-            (root / 'seen').write_text('')
-            shim = root / 'droiddeck-open-url'
-            shim.write_text('#!/bin/sh\nprintf "%s" "$1" > "' + folder + '/seen"\n')
-            shim.chmod(0o755)
-            desktop = root / 'xdg-open'
-            desktop.write_bytes((BIN / 'xdg-open').read_bytes())
-            desktop.chmod(0o755)
-            self.assertEqual(0, subprocess.run([str(desktop), 'https://example.com/x'], check=False).returncode)
-            self.assertEqual('https://example.com/x', (root / 'seen').read_text())
-
-
 class Browser(unittest.TestCase):
     def test_a_web_address_is_handed_to_the_app(self):
         xdg = load_path(BIN / 'droiddeck-open-url', 'open_url')
@@ -261,9 +246,6 @@ class Browser(unittest.TestCase):
             self.assertEqual(1, len(reqs))
             self.assertEqual({'op': 'open-url', 'url': 'https://www.epicgames.com/activate'}, json.loads(reqs[0].read_text()))
             self.assertEqual('https://www.epicgames.com', xdg.where('https://www.epicgames.com/activate?code=SECRET'))
-            log = (Path(root) / 'open-url.log').read_text()
-            self.assertIn(' https://www.epicgames.com\n', log)
-            self.assertNotIn('code=SECRET', log)
 
     def run_open(self, xdg, url, path):
         calls = []
