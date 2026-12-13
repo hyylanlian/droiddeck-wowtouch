@@ -280,7 +280,10 @@ A game's web links reach Android: `droiddeck-store-launch` sets the prefix's
 `xdg-open` first on the game's PATH, and hands http(s) addresses to the app, which opens them in
 Android's browser. EOS uses this when a sign-in needs a one-time step ("corrective action"): it
 falls back to a browser, the user approves on the phone, and the game signs in. `DD_DEBUG_BROWSER=1`
-in droiddeck-env adds `WINEDEBUG=+shell,+winebrowser`. Epic's EOS overlay is not provisioned (with
+in droiddeck-env adds `WINEDEBUG=+shell,+winebrowser`. Battle.net is launched straight through
+`droiddeck-proton-run` and never saw store-launch, so `droiddeck-battlenet` provisions the same key
+and `$BROWSER` itself before the launcher starts; a sign-in page it opens otherwise found no browser
+and the tap did nothing. Epic's EOS overlay is not provisioned (with
 it games exited while loading); an `OverlayPath` an earlier build wrote is removed at launch. The
 parked overlay work is on the branch `park/epic-eos-overlay`.
 

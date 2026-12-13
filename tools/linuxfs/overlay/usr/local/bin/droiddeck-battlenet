@@ -851,9 +851,27 @@ def steam_running(proc="/proc"):
 def proton_env():
     env = dict(os.environ)
     env = GAME_DEBUG["apply_game_debug_logs"](env)
+    # Wine's winebrowser prefers $BROWSER over the registry, and a Battle.net page that opens one has to reach the
+    # phone's browser instead of finding nothing installed in the container.
+    env.setdefault("BROWSER", "/usr/local/bin/droiddeck-open-url")
     if not steam_running():
         env.setdefault("PROTON_SPOOF_STEAMINPUT_VIDPID", "1")
     return env
+
+
+def browser_prefix(root):
+    """Points Wine's browser at the app, so a page Battle.net opens in a browser lands on the phone.
+
+    Steam's prefix gets this from store-launch, but Battle.net is started straight through proton-run, which never
+    provisioned the prefix: ShellExecute on a sign-in URL found no browser and the tap did nothing.
+    """
+    store = os.path.join(os.path.dirname(os.path.abspath(__file__)), "droiddeck-store-launch")
+    if not os.path.isfile(store):
+        store = os.path.join(BIN, "droiddeck-store-launch")
+    try:
+        return runpy.run_path(store)["provision_prefix"](prefix(root))
+    except Exception as error:
+        return "%s: %s" % (type(error).__name__, error)
 
 
 def configure(root, library=None):
@@ -867,6 +885,9 @@ def configure(root, library=None):
     except OSError as error:
         say("Battle.net's config not written: %s" % error)
         return
+    state = browser_prefix(root)
+    if state:
+        say("Battle.net's sign-in browser: %s" % state)
     try:
         if move_installs(root):
             say("Battle.net's installed games now use the Wine drive of their volume")
