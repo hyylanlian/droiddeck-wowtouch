@@ -174,3 +174,4 @@ digest=$(sha256sum "${out}" | cut -d' ' -f1)
 printf '%s\n' "${digest}" > "${out}.sha256"
 
 printf 'Wrote %s\nsha256 %s\n%s\n' "${out}" "${digest}" "${release_url}"
+ops_share_apk "${out}"

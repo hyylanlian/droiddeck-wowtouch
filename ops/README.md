@@ -12,8 +12,8 @@ Run `ops/doctor.sh` first on a new machine or after a toolchain change.
 | `ops/build.sh` | Full runtime and Gradle build. Minutes; needs Docker, Java 17, the Android SDK and NDK. Reuses the components a CI run prepared when their inputs match. |
 | `ops/deploy.sh [APK]` | Install an APK on the device `ADB_SERIAL` names (else the one resolver in `tools/adb_device.py` picks). Default APK: `app/build/outputs/apk/release/app-release.apk`. |
 | `ops/deploy-quick.sh` | Build without lint, sign with the signing env, install. About 30 s for the install-and-look loop. Needs `.signing.env` or `DROIDDECK_SIGNING_ENV`. |
-| `ops/release.sh [--skip-build]` | Build (unless skipped), copy the APK to `dist/DroidDeck-v<version>-wowtouch-<sha7>.apk`, write its `.sha256`. |
-| `ops/push.sh` | Refuse a dirty tree, run the drift guard, push `HEAD` to the fork, wait for the `Compile APK` job, download the `droiddeck-apk` artifact into `dist/` as `…-ci.apk`. |
+| `ops/release.sh [--skip-build]` | Build (unless skipped), copy the APK to `dist/DroidDeck-v<version>-wowtouch-<sha7>.apk`, write its `.sha256`, and copy both to the phone's `Download` folder. |
+| `ops/push.sh` | Refuse a dirty tree, run the drift guard, push `HEAD` to the fork, wait for the `Compile APK` job, download its APK into `dist/` as `…-ci.apk`, and copy it to the phone's `Download` folder. |
 | `ops/doctor.sh` | Report java, adb, build-tools, NDK, Docker, `gh`, the command-line tools, the submodule and the drift guard. Exits 1 on any `FAIL`. |
 | `ops/check-drift.sh` | Fail when the tree differs from the upstream base outside `.github/wowtouch-allowlist.txt`. Runs in the `Upstream drift` workflow; `ops/push.sh` runs it too. |
 
@@ -37,6 +37,7 @@ upload leaves the branch where it was, and `--wait-timeout` still bounds how lon
 | `DROIDDECK_RETRY_ATTEMPTS`, `DROIDDECK_RETRY_DELAY` | `ops/push.sh` via `env.sh` | Override the per-step retry count and first delay of `ops_retry`. |
 | `DROIDDECK_GITHUB_MIRROR` | `ops/push.sh` | Prefix of the mirror URL the CI APK is downloaded through. Default `https://gh-proxy.com/`; set it empty to download through `gh` only. |
 | `DROIDDECK_PUBLISH_WAIT` | `ops/push.sh` | Seconds to wait for the Publish workflow to put this commit's APK on the `wowtouch-apk` release before falling back to the run artifact. Default 90. |
+| `DROIDDECK_SHARE_DIR` | `ops/release.sh`, `ops/push.sh` | Where the finished APK and its `.sha256` are copied at the end. Default `/storage/emulated/0/Download`. A host without that directory gets a `warn:` line and keeps the copy in `dist/`. |
 | `DROIDDECK_SIGNING_ENV` | `ops/deploy-quick.sh` | Path to the file that exports the keystore variables. Default `.signing.env`. |
 | `GH_TOKEN` | `ops/push.sh` | `gh`'s own authentication for the run lookup and the artifact download. Not read by these scripts, never printed. A retried step reuses it as it is. |
 

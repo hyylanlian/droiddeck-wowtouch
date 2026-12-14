@@ -28,6 +28,26 @@ done < <(ls -d "${sdk_dir}"/build-tools/* 2>/dev/null | sort -rV)
 
 gradle_bin="${repo_root}/gradlew"
 
+# Where the finished APK is dropped so the phone's Files and Downloads apps see it.
+share_dir=${DROIDDECK_SHARE_DIR:-/storage/emulated/0/Download}
+
+# Copy an APK and its digest sidecar into share_dir. A host without that directory only warns: the copy in dist/ stands.
+ops_share_apk() {
+    local file=$1 name
+    name=$(basename -- "${file}")
+    if [[ ! -d "${share_dir}" || ! -w "${share_dir}" ]]; then
+        printf 'warn: %s is not a writable directory; %s stays in %s\n' \
+            "${share_dir}" "${name}" "$(dirname -- "${file}")" >&2
+        return 0
+    fi
+    cp -- "${file}" "${share_dir}/${name}"
+    if [[ -f "${file}.sha256" ]]; then
+        cp -- "${file}.sha256" "${share_dir}/${name}.sha256"
+    fi
+    printf 'Copied %s to %s\n' "${name}" "${share_dir}"
+    return 0
+}
+
 # Networks between here and GitHub drop connections mid-transfer, so every network step retries with a growing delay.
 # usage: ops_retry ATTEMPTS FIRST_DELAY_SECONDS COMMAND...
 # DROIDDECK_RETRY_ATTEMPTS and DROIDDECK_RETRY_DELAY override the defaults a caller passes.
