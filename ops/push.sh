@@ -55,11 +55,12 @@ slug=$(printf '%s\n' "${url}" \
 
 head_sha=$(git -C "${repo_root}" rev-parse HEAD)
 # Only a hint for the wait below: an unreachable remote here must not stop the push itself.
-remote_sha=$(git -C "${repo_root}" ls-remote "${remote}" "refs/heads/${branch}" 2>/dev/null | cut -f1 || true)
+remote_sha=$(ops_retry 3 5 git -C "${repo_root}" ls-remote "${remote}" "refs/heads/${branch}" 2>/dev/null | cut -f1 || true)
 up_to_date=0
 [[ "${remote_sha}" == "${head_sha}" ]] && up_to_date=1
 
-git -C "${repo_root}" push "${remote}" "${refspec}" || exit $?
+# A dropped connection mid-upload leaves the branch untouched, so pushing again is safe.
+ops_retry 5 5 git -C "${repo_root}" push "${remote}" "${refspec}" || exit $?
 printf 'pushed %s to %s/%s\n' "${head_sha}" "${remote}" "${branch}"
 
 workflow_url="https://github.com/${slug}/actions/workflows/build.yml"
@@ -73,10 +74,11 @@ fi
 # when a run for this commit exists, and success is decided on the Compile APK job alone (below).
 started=$(date +%s)
 while :; do
-    run_line=$(gh run list --repo "${slug}" --workflow build.yml --limit 20 \
+    runs=$(ops_retry 3 5 gh run list --repo "${slug}" --workflow build.yml --limit 20 \
         --json databaseId,headSha,status,conclusion \
         --jq ".[] | select(.headSha == \"${head_sha}\") | [(.databaseId | tostring), .status, .conclusion] | @tsv" \
-        | head -1 || true)
+        || true)
+    run_line=${runs%%$'\n'*}
     now=$(date +%s)
     if [[ -n "${run_line}" ]]; then
         IFS=$'\t' read -r run_id status conclusion <<< "${run_line}"
@@ -96,7 +98,8 @@ while :; do
     sleep 15
 done
 
-jobs=$(gh run view "${run_id}" --repo "${slug}" --json jobs --jq '.jobs[] | [.name, .conclusion] | @tsv')
+jobs=$(ops_retry 4 5 gh run view "${run_id}" --repo "${slug}" --json jobs \
+    --jq '.jobs[] | [.name, .conclusion] | @tsv')
 compile=$(printf '%s\n' "${jobs}" | awk -F'\t' '$1 == "Compile APK" { print $2; exit }')
 if [[ "${compile}" != "success" ]]; then
     printf '%s\n' "${jobs}" | awk -F'\t' '{ printf "%s: %s\n", $1, $2 }' >&2
@@ -110,7 +113,7 @@ if ((!download)); then
     exit 0
 fi
 
-gh run download "${run_id}" --repo "${slug}" -n droiddeck-apk -D "${work}/artifact"
+ops_retry 5 10 gh run download "${run_id}" --repo "${slug}" -n droiddeck-apk -D "${work}/artifact"
 apk=$(find "${work}/artifact" -name '*.apk' -type f | head -1 || true)
 if [[ -z "${apk}" ]]; then
     echo "no APK in the droiddeck-apk artifact of run ${run_id}; download it from ${release_url}" >&2

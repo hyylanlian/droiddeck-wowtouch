@@ -27,3 +27,22 @@ while IFS= read -r dir; do
 done < <(ls -d "${sdk_dir}"/build-tools/* 2>/dev/null | sort -rV)
 
 gradle_bin="${repo_root}/gradlew"
+
+# Networks between here and GitHub drop connections mid-transfer, so every network step retries with a growing delay.
+# usage: ops_retry ATTEMPTS FIRST_DELAY_SECONDS COMMAND...
+ops_retry() {
+    local attempts=$1 delay=$2 status n=1
+    shift 2
+    while :; do
+        if "$@"; then
+            return 0
+        else
+            status=$?
+        fi
+        ((n < attempts)) || return "${status}"
+        printf 'retrying in %ss (attempt %s/%s): %s\n' "${delay}" "${n}" "${attempts}" "$*" >&2
+        sleep "${delay}"
+        n=$((n + 1))
+        delay=$((delay * 2))
+    done
+}
