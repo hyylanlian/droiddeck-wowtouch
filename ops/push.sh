@@ -113,10 +113,53 @@ if ((!download)); then
     exit 0
 fi
 
-ops_retry 5 10 gh run download "${run_id}" --repo "${slug}" -n droiddeck-apk -D "${work}/artifact"
-apk=$(find "${work}/artifact" -name '*.apk' -type f | head -1 || true)
+mkdir -p "${work}/artifact"
+mirror=${DROIDDECK_GITHUB_MIRROR:-https://gh-proxy.com/}
+publish_wait=${DROIDDECK_PUBLISH_WAIT:-90}
+apk=
+
+# The artifact ZIP is only reachable through api.github.com, which is slow from this network. The Publish workflow copies
+# the same APK to the wowtouch-apk release, whose public URL the mirror serves; the copy is accepted only when the APK
+# inside names this commit, so a stale release cannot pass for this run's build.
+if [[ -n "${mirror}" ]]; then
+    published=
+    waited=0
+    while :; do
+        published=$(ops_retry 3 5 gh run list --repo "${slug}" --workflow wowtouch-apk.yml --limit 20 \
+            --json headSha,status,conclusion \
+            --jq ".[] | select(.headSha == \"${head_sha}\") | \"\(.status) \(.conclusion)\"" || true)
+        [[ "${published}" == *"completed"* ]] && break
+        if ((waited >= publish_wait)); then break; fi
+        sleep 15
+        waited=$((waited + 15))
+    done
+    if [[ "${published}" == *"completed success"* ]]; then
+        asset=$(ops_retry 3 5 gh release view wowtouch-apk --repo "${slug}" --json assets --jq '.assets[0].name' || true)
+        if [[ -n "${asset}" ]]; then
+            mirror_url="${mirror}https://github.com/${slug}/releases/download/wowtouch-apk/${asset}"
+            if ops_retry 5 10 curl -fsSL --connect-timeout 20 -o "${work}/artifact/${asset}.part" "${mirror_url}" &&
+                mv "${work}/artifact/${asset}.part" "${work}/artifact/${asset}"; then
+                revision=$(unzip -p "${work}/artifact/${asset}" META-INF/version-control-info.textproto 2>/dev/null |
+                    sed -n 's/.*revision: "\([0-9a-f]*\)".*/\1/p' | head -1 || true)
+                if [[ "${revision}" == "${head_sha}" ]]; then
+                    apk="${work}/artifact/${asset}"
+                    printf 'downloaded %s through %s\n' "${asset}" "${mirror}"
+                else
+                    printf 'release asset %s is built from %s, not %s; using the run artifact instead\n' \
+                        "${asset}" "${revision:-unknown}" "${head_sha}" >&2
+                    rm -f "${work}/artifact/${asset}"
+                fi
+            fi
+        fi
+    fi
+fi
+
 if [[ -z "${apk}" ]]; then
-    echo "no APK in the droiddeck-apk artifact of run ${run_id}; download it from ${release_url}" >&2
+    ops_retry 5 10 gh run download "${run_id}" --repo "${slug}" -n droiddeck-apk -D "${work}/artifact"
+    apk=$(find "${work}/artifact" -name '*.apk' -type f | head -1 || true)
+fi
+if [[ -z "${apk}" ]]; then
+    echo "no APK in the droiddeck-apk artifact of run ${run_id}; download it from ${release_url} or ${mirror}${release_url}" >&2
     exit 1
 fi
 

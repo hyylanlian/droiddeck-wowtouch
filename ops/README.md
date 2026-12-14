@@ -35,6 +35,8 @@ upload leaves the branch where it was, and `--wait-timeout` still bounds how lon
 | `DROIDDECK_PUSH_REMOTE` | `ops/push.sh` | Remote to push. Default `mine`. |
 | `DROIDDECK_PUSH_BRANCH` | `ops/push.sh` | Branch on that remote. Default `main`. |
 | `DROIDDECK_RETRY_ATTEMPTS`, `DROIDDECK_RETRY_DELAY` | `ops/push.sh` via `env.sh` | Override the per-step retry count and first delay of `ops_retry`. |
+| `DROIDDECK_GITHUB_MIRROR` | `ops/push.sh` | Prefix of the mirror URL the CI APK is downloaded through. Default `https://gh-proxy.com/`; set it empty to download through `gh` only. |
+| `DROIDDECK_PUBLISH_WAIT` | `ops/push.sh` | Seconds to wait for the Publish workflow to put this commit's APK on the `wowtouch-apk` release before falling back to the run artifact. Default 90. |
 | `DROIDDECK_SIGNING_ENV` | `ops/deploy-quick.sh` | Path to the file that exports the keystore variables. Default `.signing.env`. |
 | `GH_TOKEN` | `ops/push.sh` | `gh`'s own authentication for the run lookup and the artifact download. Not read by these scripts, never printed. A retried step reuses it as it is. |
 
@@ -58,3 +60,10 @@ The `sign` and `packs` jobs fail in this fork: they need `RELEASE_KEYSTORE_B64` 
 not carry. So a Build APK run's overall conclusion is `failure` even when it compiled, and `ops/push.sh` waits for the
 `Compile APK` job's own conclusion instead of the run's. The downloaded APK is testkey-signed, so it installs over an
 existing release install with `adb install -r`.
+
+The artifact ZIP itself is only served from `api.github.com`, which is slow or unreachable from some networks.
+`.github/workflows/wowtouch-apk.yml` copies the same APK to the `wowtouch-apk` release, so `ops/push.sh` downloads
+`<mirror>https://github.com/<slug>/releases/download/wowtouch-apk/<asset>` with `curl` and accepts it only when
+`META-INF/version-control-info.textproto` inside the APK names this commit — the release keeps only the newest APK, so a
+stale one cannot pass for the run's build. When the asset is missing, stale or the mirror is down, it falls back to
+`gh run download <run> -n droiddeck-apk`.
