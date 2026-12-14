@@ -4,9 +4,10 @@
 
 # Building and testing
 
-- For an install-and-look iteration, use `tools/quick_deploy.sh` (build without lint, sign, install, about 30 s). Run `tools/build_local.sh` once to prepare the runtime and again only before a PR. It is not a per-change step.
-- `tools/build_local.sh` reuses the components a main CI run prepared when every recipe identity matches the local tree (it prints `components: … reusing`). It builds them locally when no usable CI artifact matches (after you change their inputs, or when the lookup fails) or with `DROIDDECK_CI_COMPONENTS=0`.
-- Helper scripts (`tools/linuxfs/overlay`, `tools/linuxfs/desktop`) are staged on every Gradle build, so editing them needs no `build_local.sh`. After preloads or other runtime components change, the fast loop warns and reuses the old binaries; run `tools/build_local.sh` when those matter. "Missing or changed runtime input" means the prepared files themselves changed: run `tools/build_local.sh` once. Do not revert scripts or copy `app/build` between checkouts; `tools/seed_worktree.sh` seeds a new worktree from the main checkout.
+- For an install-and-look iteration, use `ops/deploy-quick.sh` (build without lint, sign, install, about 30 s). Run `ops/build.sh` once to prepare the runtime and again only before a PR. It is not a per-change step.
+-
+- `ops/build.sh` reuses the components a main CI run prepared when every recipe identity matches the local tree (it prints `components: … reusing`). It builds them locally when no usable CI artifact matches (after you change their inputs, or when the lookup fails) or with `DROIDDECK_CI_COMPONENTS=0`.
+- Helper scripts (`tools/linuxfs/overlay`, `tools/linuxfs/desktop`) are staged on every Gradle build, so editing them needs no `ops/build.sh`. After preloads or other runtime components change, the fast loop warns and reuses the old binaries; run `ops/build.sh` when those matter. "Missing or changed runtime input" means the prepared files themselves changed: run `ops/build.sh` once. Do not revert scripts or copy `app/build` between checkouts; `tools/seed_worktree.sh` seeds a new worktree from the main checkout.
 - Every build defaults to the NDK in `tools/ci/toolchains.env`, as CI does. CI runs `testReleaseUnitTest` in the `Unit tests` workflow, beside Build APK; when a test fails only in CI, run the release variant locally.
 - Run the tests that cover what you changed, including unchanged tests of code you edited: `./gradlew -PskipRust=true :app:testDebugUnitTest --tests '<class>'` and `python3 -m unittest discover -s tools/tests -p 'test_<area>*.py'`. The full Python suite takes about 9 minutes, and some preload tests fail on any host without zram/ntsync. Leave full runs to CI.
 - For UI screenshots without a device, run `./gradlew -PskipRust=true :app:testDebugUnitTest --tests '*PreviewRenderTest'` and read `app/build/preview-renders/{handheld,portrait,tall}/`. Add cases per `docs/compose-previews.md`. Check portrait and the 21:9 tall size, not just landscape.
@@ -39,7 +40,7 @@
 
 - Every PR with visual changes must embed screenshots or video of the changed UI directly in the PR description, including relevant displays and modes. Use `tools/droiddeckctl hide --minutes 5` before capture and verify the result. Show the indicator when it is itself the subject. Check for personal data before uploading.
 
-- Before pushing a PR, run `tools/pre_pr.sh`. It checks authorship and the merge onto `main`, then, when app sources change, compiles and runs lint as CI does. It picks tests by name: `<File>*Test` for changed Kotlin files, and `tools/tests` modules that mention a changed path. Add any other tests that cover your change, and leave the full suites to CI.
+- Before pushing a PR, run `tools/pre_pr.sh`. It checks authorship and the merge onto `main`, then, when app sources change, compiles and runs lint as CI does. It picks tests by name: `<File>*Test` for changed Kotlin files, and `tools/tests` modules that mention a changed path. Add any other tests that cover your change, and leave the full suites to CI. To push onto the fork's own `main` instead, run `ops/push.sh`: it runs `ops/check-drift.sh` first, then pushes, waits for the `Compile APK` job and puts the artifact in `dist/`.
 - CI builds the PR merged onto `main`. Before pushing, merge or rebase onto `origin/main` and compile: most "works locally" Kotlin failures come from that merge.
 - Before a PR that touches strings or resources, run `./gradlew :app:lintVitalRelease`. The fast loop skips lint, and lint catches `ExtraTranslation` and missing-locale errors.
 - Commit messages and PR bodies must not carry `Co-Authored-By` or other bot trailers. `tools/release/check_authorship.py` fails the build on them.
@@ -49,7 +50,7 @@
 
 # Agents running on the device (DroidDeck's in-app agent)
 
-These apply only where `dd-lab-build` exists. Agents on a dev host use `tools/quick_deploy.sh` instead.
+These apply only where `dd-lab-build` exists. Agents on a dev host use `ops/deploy-quick.sh` instead.
 
 - `dd-lab-build` builds only committed work. Check `git status` and `gh api user` for the identity before committing; if `git config user.name` is empty, use the `gh` login's name and noreply email for this repo, never a guess.
 - Do not commit or start a build in the same step: a build started next to a failed commit fails too. Commit first, check it, then build.

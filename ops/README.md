@@ -1,0 +1,54 @@
+# ops
+
+The operator commands for this fork. Every script sources `env.sh`, which resolves the repository root, the Android SDK,
+adb and build-tools, so none of them needs a hand-set environment beyond `ANDROID_HOME`.
+
+Run `ops/doctor.sh` first on a new machine or after a toolchain change.
+
+## Commands
+
+| Command | What it does |
+| :--- | :--- |
+| `ops/build.sh` | Full runtime and Gradle build. Minutes; needs Docker, Java 17, the Android SDK and NDK. Reuses the components a CI run prepared when their inputs match. |
+| `ops/deploy.sh [APK]` | Install an APK on the device `ADB_SERIAL` names (else the one resolver in `tools/adb_device.py` picks). Default APK: `app/build/outputs/apk/release/app-release.apk`. |
+| `ops/deploy-quick.sh` | Build without lint, sign with the signing env, install. About 30 s for the install-and-look loop. Needs `.signing.env` or `DROIDDECK_SIGNING_ENV`. |
+| `ops/release.sh [--skip-build]` | Build (unless skipped), copy the APK to `dist/DroidDeck-v<version>-wowtouch-<sha7>.apk`, write its `.sha256`. |
+| `ops/push.sh` | Refuse a dirty tree, run the drift guard, push `HEAD` to the fork, wait for the `Compile APK` job, download the `droiddeck-apk` artifact into `dist/` as `…-ci.apk`. |
+| `ops/doctor.sh` | Report java, adb, build-tools, NDK, Docker, `gh`, the command-line tools, the submodule and the drift guard. Exits 1 on any `FAIL`. |
+| `ops/check-drift.sh` | Fail when the tree differs from the upstream base outside `.github/wowtouch-allowlist.txt`. Runs in the `Upstream drift` workflow; `ops/push.sh` runs it too. |
+
+## Environment
+
+| Variable | Used by | Effect |
+| :--- | :--- | :--- |
+| `ANDROID_HOME`, `ANDROID_SDK_ROOT` | all | The SDK. When neither is set, `sdk.dir` from `local.properties` is used, then `~/Library/Android/sdk`. |
+| `ADB` | `ops/deploy.sh`, `ops/doctor.sh` | adb binary. Default `<sdk>/platform-tools/adb`. |
+| `ADB_SERIAL`, `ANDROID_SERIAL` | `ops/deploy.sh` | Pick the device; the resolver fails rather than guess between several. |
+| `JAVA_HOME` | all | Never set here: the JDK 17 is the caller's choice. `ops/doctor.sh` reports what `java` resolves to. |
+| `DROIDDECK_APK` | `ops/release.sh` | Package an APK other than the default release build. |
+| `DROIDDECK_PACKAGE` | `ops/deploy.sh` | Package name to read back after installing. Default `com.droiddeck.launcher`. |
+| `DROIDDECK_PUSH_REMOTE` | `ops/push.sh` | Remote to push. Default `mine`. |
+| `DROIDDECK_PUSH_BRANCH` | `ops/push.sh` | Branch on that remote. Default `main`. |
+| `DROIDDECK_SIGNING_ENV` | `ops/deploy-quick.sh` | Path to the file that exports the keystore variables. Default `.signing.env`. |
+| `GH_TOKEN` | `ops/push.sh` | `gh`'s own authentication for the run lookup and the artifact download. Not read by these scripts, never printed. |
+
+`ops/push.sh` takes `--skip-checks` (skip the drift guard), `--no-download` (stop after the `Compile APK` job passes) and
+`--wait-timeout SECONDS` (default 2400).
+
+## Why the build scripts stay in tools/
+
+`tools/build_local.sh`, `tools/deploy_local.sh`, `tools/quick_deploy.sh` and `tools/pre_pr.sh` come from upstream
+DroidDeck, and the fork rule allows it to differ from upstream only inside the WoW touch package and the paths
+`.github/wowtouch-allowlist.txt` names. Moving them would turn every upstream merge into a conflict over files upstream
+owns, so `ops/build.sh` and `ops/deploy-quick.sh` only `exec` them, `ops/deploy.sh` reimplements the twelve lines of
+`tools/deploy_local.sh` it needs, and `ops/*` is the single documented surface.
+
+## CI
+
+`Compile APK` (`.github/workflows/build.yml`, job `build`) builds `assembleRelease` with the AOSP testkey and uploads the
+artifact `droiddeck-apk`. `.github/workflows/wowtouch-apk.yml` republishes that artifact to the release tag `wowtouch-apk`.
+
+The `sign` and `packs` jobs fail in this fork: they need `RELEASE_KEYSTORE_B64` and a GitHub App token that the fork does
+not carry. So a Build APK run's overall conclusion is `failure` even when it compiled, and `ops/push.sh` waits for the
+`Compile APK` job's own conclusion instead of the run's. The downloaded APK is testkey-signed, so it installs over an
+existing release install with `adb install -r`.

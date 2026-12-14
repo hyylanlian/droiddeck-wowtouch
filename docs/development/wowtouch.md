@@ -11,7 +11,7 @@ each part follows, and how the Chinese localization is kept through an upstream 
 | `app/src/main/java/com/droiddeck/wowtouch/` | the app side: gesture reducer, cursor/keys/voice views, the layout store, the settings model, the settings page |
 | `app/src/main/assets/wowtouch/addons/` | the three game addons, copied into each WoW client's `Interface/AddOns` at launch |
 | `app/src/test/java/com/droiddeck/wowtouch/` | unit tests for the app side (pure Kotlin, no Android) |
-| `tools/quick_deploy.sh` | build, sign and install without lint, for looking at a change on the phone |
+| `ops/deploy-quick.sh` | build, sign and install without lint, for looking at a change on the phone |
 
 The addons are three folders:
 
@@ -28,7 +28,7 @@ app and the addon share values: the addon reads it, the app reads the addon's Sa
 
 | Upstream | What it supplies | How it is merged |
 | :--- | :--- | :--- |
-| `Droid-Deck/DroidDeck` | everything outside the package and the hooks | `git merge upstream/main`, then `tools/check_upstream_drift.sh` — see `upstream-sync.md` |
+| `Droid-Deck/DroidDeck` | everything outside the package and the hooks | `git merge upstream/main`, then `ops/check-drift.sh` — see `upstream-sync.md` |
 | `racha/ForeverGo` | the three addon folders, and the app-side touch layer the package was ported from | copy the changed addon files, then re-apply the localization (below) |
 
 The addon folders are a vendored copy: this fork owns them, edits them (the Chinese localization lives there), and
@@ -100,7 +100,7 @@ addon label matches the window it opens.
 
 ## Testing a change
 
-- Addon-only change: `tools/quick_deploy.sh` builds and installs in about 30 s; the addons are copied at launch, so a
+- Addon-only change: `ops/deploy-quick.sh` builds and installs in about 30 s; the addons are copied at launch, so a
   reinstall is not needed once the app is on the phone — restart the game (or `/reload`) after the next launch sync.
 - App-side change in the package: `./gradlew -PskipRust=true :app:testDebugUnitTest --tests 'com.droiddeck.wowtouch.*'`.
 - Lua syntax: the `luac5.1 -p` loop above. There is no Lua test runner in the repository.

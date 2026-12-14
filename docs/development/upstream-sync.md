@@ -27,7 +27,7 @@ The hooks that are allowed today, and the reason each cannot live in the package
 | `res/values*/strings.xml` | the page's labels; additive blocks only, no existing key changes |
 
 The full list is `.github/wowtouch-allowlist.txt`, the commit the fork was cut from is `.github/upstream-base.txt`, and
-`tools/check_upstream_drift.sh` fails when the diff leaves the list. The `Upstream drift` workflow runs that script on
+`ops/check-drift.sh` fails when the diff leaves the list. The `Upstream drift` workflow runs that script on
 every push and pull request, so an accidental edit to upstream code is caught before it becomes a conflict.
 
 The feature has a second upstream: the three game addons under `app/src/main/assets/wowtouch/addons` are a vendored
@@ -41,7 +41,7 @@ re-applied to every addon file an update brings back in English.
 git remote add upstream https://github.com/Droid-Deck/DroidDeck   # once
 git fetch upstream
 git merge upstream/main            # resolve conflicts in the hook files first: they are the only ones that can clash
-tools/check_upstream_drift.sh      # confirm the merge did not drag unrelated files in
+ops/check-drift.sh      # confirm the merge did not drag unrelated files in
 ```
 
 After a merge, update `.github/upstream-base.txt` to the upstream commit that was merged, then re-run the guard. Moving
@@ -55,7 +55,7 @@ path again and the patch is removed instead of carried forever.
 
 ## The guard only sees the repository
 
-`tools/check_upstream_drift.sh` compares the tree against `.github/upstream-base.txt`, so it catches an edited DroidDeck
+`ops/check-drift.sh` compares the tree against `.github/upstream-base.txt`, so it catches an edited DroidDeck
 file and nothing else. The same scripts also live on the phone, inside the running container and inside each Wine
 prefix, and an edit there is invisible to the guard and to review. Patching them to test a theory is how a coherent
 install turns into one that answers for no build at all. `device-diagnostics.md` covers that side: read the device,

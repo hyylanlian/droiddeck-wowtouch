@@ -20,4 +20,4 @@ jobs:
         with:
           fetch-depth: 0
       - name: Keep the fork inside its allowlist
-        run: bash tools/check_upstream_drift.sh
+        run: bash ops/check-drift.sh

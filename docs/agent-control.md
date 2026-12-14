@@ -107,7 +107,7 @@ that answers. When several devices remain it fails with `DEVICE_RESOLUTION_FAILE
 each device's model and transports. Pass `--serial` before the command to choose directly: it takes a
 serial or a unique part of a model name (`--serial Retroid`, `--serial thor`). `droiddeckctl devices`
 lists what is connected. Set `ADB` (or pass `--adb`) to choose an adb executable.
-`tools/deploy_local.sh` uses the same resolver.
+`ops/deploy.sh` uses the same resolver.
 
 Every command writes one JSON object to stdout and its resolved serial to stderr. Exit codes: 0
 success, 2 invalid or rejected command, 3 ADB or device error, 4 session error, 5 timeout, 6
