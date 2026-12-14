@@ -30,8 +30,9 @@ gradle_bin="${repo_root}/gradlew"
 
 # Networks between here and GitHub drop connections mid-transfer, so every network step retries with a growing delay.
 # usage: ops_retry ATTEMPTS FIRST_DELAY_SECONDS COMMAND...
+# DROIDDECK_RETRY_ATTEMPTS and DROIDDECK_RETRY_DELAY override the defaults a caller passes.
 ops_retry() {
-    local attempts=$1 delay=$2 status n=1
+    local attempts=${DROIDDECK_RETRY_ATTEMPTS:-$1} delay=${DROIDDECK_RETRY_DELAY:-$2} status n=1
     shift 2
     while :; do
         if "$@"; then

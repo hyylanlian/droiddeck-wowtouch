@@ -17,6 +17,11 @@ Run `ops/doctor.sh` first on a new machine or after a toolchain change.
 | `ops/doctor.sh` | Report java, adb, build-tools, NDK, Docker, `gh`, the command-line tools, the submodule and the drift guard. Exits 1 on any `FAIL`. |
 | `ops/check-drift.sh` | Fail when the tree differs from the upstream base outside `.github/wowtouch-allowlist.txt`. Runs in the `Upstream drift` workflow; `ops/push.sh` runs it too. |
 
+Every step that talks to GitHub — the `git push`, the run lookup, the `Compile APK` check and the artifact download —
+retries with a growing delay (5 s, 10 s, 20 s, …) through `ops_retry` in `env.sh`: a dropped TLS connection or a 502 from
+`api.github.com` on a national network is common rather than exceptional. Repeating `git push` is safe, because a dropped
+upload leaves the branch where it was, and `--wait-timeout` still bounds how long the run itself is waited for.
+
 ## Environment
 
 | Variable | Used by | Effect |
@@ -29,8 +34,9 @@ Run `ops/doctor.sh` first on a new machine or after a toolchain change.
 | `DROIDDECK_PACKAGE` | `ops/deploy.sh` | Package name to read back after installing. Default `com.droiddeck.launcher`. |
 | `DROIDDECK_PUSH_REMOTE` | `ops/push.sh` | Remote to push. Default `mine`. |
 | `DROIDDECK_PUSH_BRANCH` | `ops/push.sh` | Branch on that remote. Default `main`. |
+| `DROIDDECK_RETRY_ATTEMPTS`, `DROIDDECK_RETRY_DELAY` | `ops/push.sh` via `env.sh` | Override the per-step retry count and first delay of `ops_retry`. |
 | `DROIDDECK_SIGNING_ENV` | `ops/deploy-quick.sh` | Path to the file that exports the keystore variables. Default `.signing.env`. |
-| `GH_TOKEN` | `ops/push.sh` | `gh`'s own authentication for the run lookup and the artifact download. Not read by these scripts, never printed. |
+| `GH_TOKEN` | `ops/push.sh` | `gh`'s own authentication for the run lookup and the artifact download. Not read by these scripts, never printed. A retried step reuses it as it is. |
 
 `ops/push.sh` takes `--skip-checks` (skip the drift guard), `--no-download` (stop after the `Compile APK` job passes) and
 `--wait-timeout SECONDS` (default 2400).
