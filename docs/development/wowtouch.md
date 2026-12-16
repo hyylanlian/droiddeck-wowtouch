@@ -37,7 +37,7 @@ below when they are updated.
 
 | Addons last merged from | Date |
 | :--- | :--- |
-| `racha/ForeverGo` `1df6973` ("Build: fetch our Turnip drivers from the components-v2 release") | 2026-12-13 |
+| `racha/ForeverGo` `629758c` ("Refresh cached account safety styles and widen the Blizzard quote on phones") | 2026-12-16 |
 
 ### Updating the addons from ForeverGo
 

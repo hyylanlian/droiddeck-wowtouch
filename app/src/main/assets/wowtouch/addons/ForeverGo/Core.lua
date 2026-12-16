@@ -341,7 +341,6 @@ ns.Listen("ADDON_LOADED", function(name)
 	if type(char.quick) ~= "table" then char.quick = { n = 0 } end
 	-- Lasthavens shows no quick buttons until the player adds them; reset the earlier default of 2 once.
 	if char.quickSeed ~= 1 then char.quick.n = 0; char.quickSeed = 1 end
-	if type(char.page) ~= "number" then char.page = 1 end
 	ForeverGoCharDB = char
 	ns.char = char
 

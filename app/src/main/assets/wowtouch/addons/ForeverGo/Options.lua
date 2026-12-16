@@ -145,7 +145,7 @@ local function status()
 	local dock = ns.Dock and ns.Dock()
 	if dock then say(string.format("screen %.0f x %.0f  dock L %.0f R %.0f T %.0f topWide %.0f narrowR %.0f B %.0f", w, h, dock.left, dock.right, dock.top, dock.topWide, dock.narrowRight, dock.bottom)) end
 	say(string.format("windowScale %s  panelRight %s", tostring(ns.Get("windowScale")), tostring(ns.PanelRight())))
-	say(string.format("session %s  page %s  beacon %s", tostring(ns.Session()), tostring(ns.char and ns.char.page or "-"), beaconString()))
+	say(string.format("session %s  page %s  beacon %s", tostring(ns.Session()), tostring(ns.Wheel and ns.Wheel.page or "-"), beaconString()))
 	local db = ns.db
 	printTail("blocked", db and db.blocked, blockedText)
 	printTail("layout", db and db.layoutDiag, layoutText)

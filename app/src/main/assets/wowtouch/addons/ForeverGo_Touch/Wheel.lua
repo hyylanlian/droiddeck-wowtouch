@@ -1186,7 +1186,6 @@ header:HookScript("OnAttributeChanged", function(_, name, value)
 	paintDots(page)
 	if not restored or last == page then return end
 
-	ns.char.page = page
 	ns.Fire("FWT_PAGE", page)
 	local n = Wheel.GEO.pages
 	local prev = last == page % n + 1
@@ -1312,12 +1311,11 @@ ns.Listen("FWT_DOCK_CHANGED", syncGrid)
 ns.Listen("FWT_SPELLBOOK", syncGrid)
 
 ns.Listen("FWT_READY", function()
-	local page = math.floor(tonumber(ns.char.page) or 1)
-	if page < 1 or page > Wheel.Geo().pages then page = 1 end
+	-- Always page 1, the main bar. The page isn't saved: the app stops the game without a logout, so it would go stale.
 	ns.AfterCombat("wheel:page", function()
 		loadSets()
-		header:SetAttribute("state-page", page)
-		paintDots(page)
+		header:SetAttribute("state-page", 1)
+		paintDots(1)
 		restored = true
 	end)
 	paintAll()

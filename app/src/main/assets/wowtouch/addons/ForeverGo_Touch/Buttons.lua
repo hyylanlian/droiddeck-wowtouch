@@ -1,7 +1,7 @@
 local ns = ForeverGoUI
 if not (ns and ns.app) then return end
 -- Quick buttons (real action buttons, per character), pet cluster, stance row, Menu and Bags buttons and the menu rail, and
--- the Blizzard icons drawn under the Android Jump / Use / mic keys. Every control is registered as an ns.Element (EditMode
+-- the Blizzard icons drawn under the Android Jump / Use keys. Every control is registered as an ns.Element (EditMode
 -- moves them); Menu, Bags, the stance row, Jump and the mic are linked to the wheel cluster (ns.Link). Every round button
 -- wears ns.Slot (Wheel.lua), the gamepad crossbar's circle slot.
 -- Pattern: ConsolePort Petring (pet ring), BLIZZ PetActionBar.lua (the stock bar drives its buttons; we call the same button
@@ -16,14 +16,13 @@ local QUICK = { slot = 32, gap = 6, rows = 6, x = 218, y = 16 }
 local OLD_BASE = 36
 local PET = { r = 44, slot = 26, portrait = 40 }
 local SIZE = 36
--- Use has none: it lies over the main button. Jump is the crossbar's reserved Jump slot (SpecialActionIcon on the black disc); the
--- mic is Blizzard's voice chat button glyph, small on the black disc.
+-- Use has none: it lies over the main button. Nor has the mic: the app draws it (VoiceTalkButton.kt), the same with a controller.
+-- Jump is the crossbar's reserved Jump slot (SpecialActionIcon on the black disc).
 local KEY_ICONS = {
 	JUMP = { atlas = "gamepad-ability-icon-jump", texture = [[Interface\Icons\Ability_Rogue_Sprint]] },
-	MIC = { atlas = "chatframe-button-icon-voicechat", inset = 0.22 },
 	CHAT = { texture = [[Interface\ChatFrame\UI-ChatIcon-Chat-Up]], inset = 0.2 },
 }
-local KEY_FILL = { JUMP = 0.9, MIC = 1, CHAT = 1 }
+local KEY_FILL = { JUMP = 0.9, CHAT = 1 }
 -- Menu: the settings cog of Blizzard's dropdown settings button (SharedUIPanelTemplates.xml), Bags: the gamepad radial's bag glyph.
 -- Both on the black disc of a reserved crossbar slot.
 local MENU_ATLAS, MENU_FILE, MENU_INSET = "questlog-icon-setting", [[Interface\Icons\INV_Misc_Gear_01]], 0.2
@@ -823,8 +822,8 @@ for _, event in ipairs({ "FWT_READY", "FWT_SCREEN", "PLAYER_ENTERING_WORLD" }) d
 -- Android key buttons (Jump, Use, mic) and the stick zone ----------------------------------------------------------------
 -- The app owns their touch rects and sends each key's own place in Settings.lua (TouchLayoutStore: point, x, y dp toward the
 -- centre, scale, base size in dp). Each key is an Edit Mode element here: a holder the size of the app's rect with the Blizzard
--- icon in the slot look inside (Use has none: it lies over the main button; nor has the stick zone, whose stick the app draws).
--- The app draws no icons. Edit Mode's Save hands a moved or resized key to onSave, which writes ForeverGoDB.keys with a rising stamp. The app reads that from SavedVariables, which reach disk only on a reload or
+-- icon in the slot look inside (Use has none: it lies over the main button; nor have the mic and the stick zone, which the app draws).
+-- The app draws no other icons. Edit Mode's Save hands a moved or resized key to onSave, which writes ForeverGoDB.keys with a rising stamp. The app reads that from SavedVariables, which reach disk only on a reload or
 -- logout, and moves its rect. Until the app has applied the stamp (Settings.lua keysStamp) the holder keeps the saved place.
 
 local KEY_NAMES = { JUMP = "Jump", USE = "Use", MIC = "Voice", STICK = "Movement stick", LATCH = "Shift, Ctrl, Alt", CHAT = "Chat" }
