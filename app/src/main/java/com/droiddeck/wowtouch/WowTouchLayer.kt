@@ -270,7 +270,6 @@ object WowTouchLayer {
             panPoll.run()
             val padVoice = TouchSettings.bool(context, TouchOption.PAD_VOICE)
             controls.forEach { (id, view) -> view.visibility = if ((view.tag as? Placed)?.visible != false && shown(id, mode, beacon, padVoice)) View.VISIBLE else View.GONE }
-            controls.forEach { (_, view) -> (view as? VoiceTalkButton)?.drawFace = mode != SessionMode.TOUCH }
         }
     }
 

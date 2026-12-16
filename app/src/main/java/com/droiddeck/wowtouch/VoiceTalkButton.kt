@@ -22,8 +22,8 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 
 /**
- * Hold-to-talk voice typing: opens WoW chat, dictates into it, leaves the message unsent. The view is the button's touch
- * area only: the addon draws the button (Buttons.lua key MIC, the slot look) and its Edit Mode moves it. The transcript
+ * Hold-to-talk voice typing: opens WoW chat, dictates into it, leaves the message unsent. The view draws the mic face;
+ * the addon only holds the Edit Mode element (Buttons.lua key MIC, no icon) that moves the touch area. The transcript
  * bubble draws outside it (the touch layer does not clip), above the button or below it near the top edge, growing toward
  * the screen centre.
  */
@@ -37,10 +37,6 @@ class VoiceTalkButton(context: Context, private val sink: TouchSink, private val
     private val rect = RectF()
     private val discPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xB3000000.toInt() }
     private val glyphPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); strokeCap = Paint.Cap.ROUND }
-
-    /** ForeverGo_Touch draws the voice button's face; outside touch mode that addon is not loaded, so this view draws its own. */
-    var drawFace = false
-        set(value) { if (field != value) { field = value; invalidate() } }
 
     private var recognizer: SpeechRecognizer? = null
     private var pointerId = -1
@@ -166,7 +162,7 @@ class VoiceTalkButton(context: Context, private val sink: TouchSink, private val
     }
 
     override fun onDraw(canvas: Canvas) {
-        if (drawFace) drawMic(canvas)
+        drawMic(canvas)
         if (bubbleText.isNotEmpty()) {
             val maxW = 232f * dp
             val shown = textPaint.breakText(bubbleText, false, maxW - 20f * dp, null).let { n -> if (n < bubbleText.length) "…" + bubbleText.takeLast(n - 1) else bubbleText }
