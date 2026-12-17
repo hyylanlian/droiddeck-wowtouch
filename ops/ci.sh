@@ -10,7 +10,7 @@
 #   WORK_DIR     scratch directory created by the caller
 ops_fetch_ci_apk() {
     local slug=$1 head_sha=$2 up_to_date=$3 wait_timeout=$4 download=$5 work=$6
-    local workflow_url release_url started runs run_line now run_id status conclusion
+    local workflow_url release_url started queried runs run_line now run_id status conclusion
     local jobs compile mirror publish_wait apk published waited asset mirror_url revision
     local version sha7 out digest
 
@@ -24,17 +24,23 @@ ops_fetch_ci_apk() {
     # The run's overall conclusion is a failure in this fork (the sign and packs jobs lack their secrets), so the wait stops
     # when a run for this commit exists, and success is decided on the Compile APK job alone (below).
     started=$(date +%s)
+    queried=0
     while :; do
-        runs=$(ops_retry 3 5 gh run list --repo "${slug}" --workflow build.yml --limit 20 \
+        # A failed query says nothing about whether the run exists, so only a successful one may trip the cutoff.
+        if runs=$(ops_retry 3 5 gh run list --repo "${slug}" --workflow build.yml --limit 20 \
             --json databaseId,headSha,status,conclusion \
-            --jq ".[] | select(.headSha == \"${head_sha}\") | [(.databaseId | tostring), .status, .conclusion] | @tsv" \
-            || true)
+            --jq ".[] | select(.headSha == \"${head_sha}\") | [(.databaseId | tostring), .status, .conclusion] | @tsv"); then
+            queried=1
+        else
+            queried=0
+            runs=
+        fi
         run_line=${runs%%$'\n'*}
         now=$(date +%s)
         if [[ -n "${run_line}" ]]; then
             IFS=$'\t' read -r run_id status conclusion <<< "${run_line}"
             [[ "${status}" == "completed" ]] && break
-        elif ((now - started >= 90)) && ((!up_to_date)); then
+        elif ((queried && now - started >= 90)) && ((!up_to_date)); then
             echo "no Build APK run for ${head_sha} after 90s; see ${workflow_url}" >&2
             exit 1
         fi
