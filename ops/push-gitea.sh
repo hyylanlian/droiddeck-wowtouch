@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Push HEAD to the local Gitea remote, wait for Gitea's webhook forwarder to update GitHub,
 # then wait for the Build APK run and put its artifact in dist/.
+# The Gitea remote and forwarder are documented under "Local Gitea" in ops/README.md.
 #
 # usage: ops/push-gitea.sh [--skip-checks] [--no-download] [--wait-timeout SECONDS]
 set -euo pipefail
