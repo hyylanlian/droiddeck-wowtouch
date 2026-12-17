@@ -14,6 +14,7 @@ Run `ops/doctor.sh` first on a new machine or after a toolchain change.
 | `ops/deploy-quick.sh` | Build without lint, sign with the signing env, install. About 30 s for the install-and-look loop. Needs `.signing.env` or `DROIDDECK_SIGNING_ENV`. |
 | `ops/release.sh [--skip-build]` | Build (unless skipped), copy the APK to `dist/DroidDeck-v<version>-wowtouch-<sha7>.apk`, write its `.sha256`, and copy both to the phone's `Download` folder. |
 | `ops/push.sh` | Refuse a dirty tree, run the drift guard, push `HEAD` to the fork, wait for the `Compile APK` job, download its APK into `dist/` as `…-ci.apk`, and copy it to the phone's `Download` folder. |
+| `ops/push-gitea.sh` | Same as `ops/push.sh`, but pushes `HEAD` to the local Gitea remote first and waits for Gitea's webhook forwarder to update the GitHub fork before waiting for `Compile APK` and fetching the APK. |
 | `ops/doctor.sh` | Report java, adb, build-tools, NDK, Docker, `gh`, the command-line tools, the submodule and the drift guard. Exits 1 on any `FAIL`. |
 | `ops/check-drift.sh` | Fail when the tree differs from the upstream base outside `.github/wowtouch-allowlist.txt`. Runs in the `Upstream drift` workflow; `ops/push.sh` runs it too. |
 
@@ -33,16 +34,31 @@ upload leaves the branch where it was, and `--wait-timeout` still bounds how lon
 | `DROIDDECK_APK` | `ops/release.sh` | Package an APK other than the default release build. |
 | `DROIDDECK_PACKAGE` | `ops/deploy.sh` | Package name to read back after installing. Default `com.droiddeck.launcher`. |
 | `DROIDDECK_PUSH_REMOTE` | `ops/push.sh` | Remote to push. Default `mine`. |
-| `DROIDDECK_PUSH_BRANCH` | `ops/push.sh` | Branch on that remote. Default `main`. |
-| `DROIDDECK_RETRY_ATTEMPTS`, `DROIDDECK_RETRY_DELAY` | `ops/push.sh` via `env.sh` | Override the per-step retry count and first delay of `ops_retry`. |
-| `DROIDDECK_GITHUB_MIRROR` | `ops/push.sh` | Prefix of the mirror URL the CI APK is downloaded through. Default `https://gh-proxy.com/`; set it empty to download through `gh` only. |
-| `DROIDDECK_PUBLISH_WAIT` | `ops/push.sh` | Seconds to wait for the Publish workflow to put this commit's APK on the `wowtouch-apk` release before falling back to the run artifact. Default 90. |
-| `DROIDDECK_SHARE_DIR` | `ops/release.sh`, `ops/push.sh` | Where the finished APK and its `.sha256` are copied at the end. Default `/storage/emulated/0/Download`. A host without that directory gets a `warn:` line and keeps the copy in `dist/`. |
+| `DROIDDECK_PUSH_BRANCH` | `ops/push.sh`, `ops/push-gitea.sh` | Branch on that remote. Default `main`. |
+| `DROIDDECK_GITEA_REMOTE` | `ops/push-gitea.sh` | Remote of the local Gitea repository to push to. Default `gitea`. |
+| `DROIDDECK_GITHUB_REMOTE` | `ops/push-gitea.sh` | GitHub fork the forwarder updates and the Build APK run is looked up on. Default `mine`. |
+| `DROIDDECK_GITEA_FORWARD_URL` | `ops/push-gitea.sh` | Base URL of the forwarder whose `POST /sync` re-queues a push that the webhook missed or that failed. Default `http://127.0.0.1:3100`. |
+| `DROIDDECK_FORWARD_TIMEOUT` | `ops/push-gitea.sh` | Seconds to wait for the forwarder to update the GitHub fork. Default 300. |
+| `DROIDDECK_RETRY_ATTEMPTS`, `DROIDDECK_RETRY_DELAY` | `ops/push.sh`, `ops/push-gitea.sh` via `env.sh` | Override the per-step retry count and first delay of `ops_retry`. |
+| `DROIDDECK_GITHUB_MIRROR` | `ops/push.sh`, `ops/push-gitea.sh` | Prefix of the mirror URL the CI APK is downloaded through. Default `https://gh-proxy.com/`; set it empty to download through `gh` only. |
+| `DROIDDECK_PUBLISH_WAIT` | `ops/push.sh`, `ops/push-gitea.sh` | Seconds to wait for the Publish workflow to put this commit's APK on the `wowtouch-apk` release before falling back to the run artifact. Default 90. |
+| `DROIDDECK_SHARE_DIR` | `ops/release.sh`, `ops/push.sh`, `ops/push-gitea.sh` | Where the finished APK and its `.sha256` are copied at the end. Default `/storage/emulated/0/Download`. A host without that directory gets a `warn:` line and keeps the copy in `dist/`. |
 | `DROIDDECK_SIGNING_ENV` | `ops/deploy-quick.sh` | Path to the file that exports the keystore variables. Default `.signing.env`. |
-| `GH_TOKEN` | `ops/push.sh` | `gh`'s own authentication for the run lookup and the artifact download. Not read by these scripts, never printed. A retried step reuses it as it is. |
+| `GH_TOKEN` | `ops/push.sh`, `ops/push-gitea.sh` | `gh`'s own authentication for the run lookup and the artifact download. Not read by these scripts, never printed. A retried step reuses it as it is. |
 
 `ops/push.sh` takes `--skip-checks` (skip the drift guard), `--no-download` (stop after the `Compile APK` job passes) and
-`--wait-timeout SECONDS` (default 2400).
+`--wait-timeout SECONDS` (default 2400). `ops/push-gitea.sh` takes the same three flags.
+
+## Local Gitea
+
+Gitea 28.4.0 runs on `http://127.0.0.1:3000` as `gitea.service`, with its config at
+`/var/lib/gitea/custom/conf/app.ini`. The private repository `wowtouch/droiddeck-wowtouch` is git remote `gitea`.
+
+A repository webhook calls `gitea-forward.service` on `http://127.0.0.1:3100`
+(`ops/gitea-forward.py`, installed at `/usr/local/lib/gitea-forward.py`, env `/etc/gitea-forward.env`) for pushes to
+`main`. It pushes only `refs/heads/main` to GitHub. Gitea's built-in push mirror is deliberately not used: it runs
+`git push --mirror`, which deletes every ref on GitHub that Gitea does not have. `POST /sync` re-queues a push and
+`GET /status` reports the forwarder's state.
 
 ## Why the build scripts stay in tools/
 
