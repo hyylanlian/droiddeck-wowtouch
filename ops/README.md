@@ -60,6 +60,9 @@ A repository webhook calls `gitea-forward.service` on `http://127.0.0.1:3100`
 `git push --mirror`, which deletes every ref on GitHub that Gitea does not have. `POST /sync` re-queues a push and
 `GET /status` reports the forwarder's state.
 
+This checkout is a shallow clone, so the Gitea repository's bare config sets `receive.shallowUpdate = true`; GitHub
+already has the full history, so the forwarder's push of `refs/heads/main` still succeeds.
+
 ## Why the build scripts stay in tools/
 
 `tools/build_local.sh`, `tools/deploy_local.sh`, `tools/quick_deploy.sh` and `tools/pre_pr.sh` come from upstream
