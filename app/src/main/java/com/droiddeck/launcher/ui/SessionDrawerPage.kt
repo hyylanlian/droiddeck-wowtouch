@@ -96,6 +96,10 @@ internal fun sessionDrawerPages(
     hasWow: Boolean = false,
 ): List<SessionDrawerPage> = offeredDrawerPages(hasAchievements, hasAgent, hasWow).filter { it !in DrawerPages.hidden }
 
+internal fun defaultDrawerPage(
+    hasAchievements: Boolean = false, hasAgent: Boolean = com.droiddeck.launcher.agent.AgentTab.shown,
+): SessionDrawerPage = sessionDrawerPages(hasAchievements, hasAgent).strip().first()
+
 /** The pages shown as tabs: everything up to and including the More tab. */
 internal fun List<SessionDrawerPage>.strip(): List<SessionDrawerPage> {
     val more = indexOf(SessionDrawerPage.MORE)
