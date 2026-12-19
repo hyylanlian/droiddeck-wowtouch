@@ -8,17 +8,20 @@
 #   WAIT_TIMEOUT seconds to wait for the Build APK run
 #   DOWNLOAD     1 to fetch the APK, 0 to stop after Compile APK passes
 #   WORK_DIR     scratch directory created by the caller
+#   AUTH_CHECKED 1 when the caller already verified gh auth status
 ops_fetch_ci_apk() {
-    local slug=$1 head_sha=$2 up_to_date=$3 wait_timeout=$4 download=$5 work=$6
+    local slug=$1 head_sha=$2 up_to_date=$3 wait_timeout=$4 download=$5 work=$6 auth_checked=${7:-0}
     local workflow_url release_url started queried runs run_line now run_id status conclusion
     local jobs compile mirror publish_wait apk published waited asset mirror_url revision
     local version sha7 out digest
 
     workflow_url="https://github.com/${slug}/actions/workflows/build.yml"
     release_url="https://github.com/${slug}/releases/tag/wowtouch-apk"
-    if ! ops_retry 5 5 gh auth status >/dev/null 2>&1; then
-        echo "gh is not authenticated; the Build APK run will follow the push at ${workflow_url}"
-        exit 0
+    if [[ "${auth_checked}" != 1 ]]; then
+        if ! ops_retry 5 5 gh auth status >/dev/null 2>&1; then
+            echo "gh is not authenticated; the Build APK run will follow the push at ${workflow_url}"
+            exit 0
+        fi
     fi
 
     # The run's overall conclusion is a failure in this fork (the sign and packs jobs lack their secrets), so the wait stops

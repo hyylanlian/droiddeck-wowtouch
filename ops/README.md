@@ -15,7 +15,7 @@ Run `ops/doctor.sh` first on a new machine or after a toolchain change.
 | `ops/release.sh [--skip-build]` | Build (unless skipped), copy the APK to `dist/DroidDeck-v<version>-wowtouch-<sha7>.apk`, write its `.sha256`, and copy both to the phone's `Download` folder. |
 | `ops/push.sh` | Refuse a dirty tree, run the drift guard, push `HEAD` to the fork, wait for the `Compile APK` job, download its APK into `dist/` as `…-ci.apk`, and copy it to the phone's `Download` folder. |
 | `ops/push-gitea.sh` | Same as `ops/push.sh`, but pushes `HEAD` to the local Gitea remote first and waits for Gitea's webhook forwarder to update the GitHub fork before waiting for `Compile APK` and fetching the APK. |
-| `ops/doctor.sh` | Report java, adb, build-tools, NDK, Docker, `gh`, the command-line tools, the submodule and the drift guard. Exits 1 on any `FAIL`. |
+| `ops/doctor.sh` | Report java, adb, build-tools, NDK, Docker, `gh`, the command-line tools, the submodule, the drift guard and, when remote `gitea` exists, the Gitea and forwarder services. Exits 1 on any `FAIL`. |
 | `ops/check-drift.sh` | Fail when the tree differs from the upstream base outside `.github/wowtouch-allowlist.txt`. Runs in the `Upstream drift` workflow; `ops/push.sh` runs it too. |
 
 Every step that talks to GitHub — the `git push`, the run lookup, the `Compile APK` check and the artifact download —
@@ -58,7 +58,8 @@ A repository webhook calls `gitea-forward.service` on `http://127.0.0.1:3100`
 (`ops/gitea-forward.py`, installed at `/usr/local/lib/gitea-forward.py`, env `/etc/gitea-forward.env`) for pushes to
 `main`. It pushes only `refs/heads/main` to GitHub. Gitea's built-in push mirror is deliberately not used: it runs
 `git push --mirror`, which deletes every ref on GitHub that Gitea does not have. `POST /sync` re-queues a push and
-`GET /status` reports the forwarder's state.
+`GET /status` reports the forwarder's state. `ops/push-gitea.sh` polls `/status` every 10 s and falls back to `git ls-remote`
+plus `/sync` every 30 s in case the webhook was missed or the forwarder restarted.
 
 This checkout is a shallow clone, so the Gitea repository's bare config sets `receive.shallowUpdate = true`; GitHub
 already has the full history, so the forwarder's push of `refs/heads/main` still succeeds.
@@ -80,6 +81,10 @@ The `sign` and `packs` jobs fail in this fork: they need `RELEASE_KEYSTORE_B64` 
 not carry. So a Build APK run's overall conclusion is `failure` even when it compiled, and `ops/push.sh` waits for the
 `Compile APK` job's own conclusion instead of the run's. The downloaded APK is testkey-signed, so it installs over an
 existing release install with `adb install -r`.
+
+`PR Release Sweep` is an inherited scheduled workflow (every 6 h) that needs the DroidDeck-CI GitHub App; the fork has
+neither the repository variable nor the secret, so the workflow is disabled in the fork's Actions settings rather than
+failing every six hours. `DXVK and VKD3D-Proton releases` runs daily and succeeds.
 
 The artifact ZIP itself is only served from `api.github.com`, which is slow or unreachable from some networks.
 `.github/workflows/wowtouch-apk.yml` copies the same APK to the `wowtouch-apk` release, so `ops/push.sh` downloads

@@ -74,15 +74,29 @@ if ((!up_to_date)); then
     forward_url=${DROIDDECK_GITEA_FORWARD_URL:-http://127.0.0.1:3100}
     forward_timeout=${DROIDDECK_FORWARD_TIMEOUT:-300}
     started=$(date +%s)
+    ticks=0
     while :; do
-        mirror_sha=$(ops_retry 3 5 git -C "${repo_root}" ls-remote "${github_remote}" "refs/heads/${branch}" 2>/dev/null | cut -f1 || true)
-        if [[ "${mirror_sha}" == "${head_sha}" ]]; then
+        now=$(date +%s)
+        status=$(curl -fsS --max-time 5 "${forward_url}/status" 2>/dev/null || true)
+        last_pushed=
+        if [[ -n "${status}" ]]; then
+            last_pushed=$(printf '%s' "${status}" | python3 -c 'import json, sys; print(json.load(sys.stdin).get("last_pushed") or "")' 2>/dev/null || true)
+        fi
+        if [[ "${last_pushed}" == "${head_sha}" ]]; then
             printf 'Gitea pushed %s to %s/%s\n' "${head_sha}" "${github_remote}" "${branch}"
             break
         fi
-        # The webhook triggers the forwarder on push; /sync re-queues a push if the webhook was missed or the first attempt failed.
-        ops_retry 3 5 curl -fsS -X POST "${forward_url}/sync" -o /dev/null 2>/dev/null || true
-        if (($(date +%s) - started >= forward_timeout)); then
+        # A forwarder restart forgets last_pushed; check GitHub and re-queue /sync every 30 s.
+        if ((ticks % 3 == 0)); then
+            mirror_sha=$(git -C "${repo_root}" ls-remote "${github_remote}" "refs/heads/${branch}" 2>/dev/null | cut -f1 || true)
+            if [[ "${mirror_sha}" == "${head_sha}" ]]; then
+                printf 'Gitea pushed %s to %s/%s\n' "${head_sha}" "${github_remote}" "${branch}"
+                break
+            fi
+            ops_retry 1 5 curl -fsS -X POST "${forward_url}/sync" -o /dev/null 2>/dev/null || true
+        fi
+        ticks=$((ticks + 1))
+        if ((now - started >= forward_timeout)); then
             echo "Gitea did not push ${head_sha} to ${github_remote}/${branch} within ${forward_timeout}s; check: journalctl -u gitea-forward -n 50" >&2
             exit 1
         fi
@@ -90,4 +104,4 @@ if ((!up_to_date)); then
     done
 fi
 
-ops_fetch_ci_apk "${slug}" "${head_sha}" "${up_to_date}" "${wait_timeout}" "${download}" "${work}"
+ops_fetch_ci_apk "${slug}" "${head_sha}" "${up_to_date}" "${wait_timeout}" "${download}" "${work}" 1

@@ -49,7 +49,22 @@ fi
 if gh auth status >/dev/null 2>&1; then
     ok "gh authenticated"
 else
-    warn "gh authenticated" "gh auth login or GH_TOKEN; ops/push.sh pushes but cannot wait for CI without it"
+    warn "gh authenticated" "gh auth login or GH_TOKEN; ops/push-gitea.sh requires it, ops/push.sh pushes but cannot wait for CI without it"
+fi
+
+gitea_remote=${DROIDDECK_GITEA_REMOTE:-gitea}
+if git -C "${repo_root}" remote get-url "${gitea_remote}" >/dev/null 2>&1; then
+    if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet gitea 2>/dev/null; then
+        ok "gitea service"
+    else
+        warn "gitea service" "systemctl start gitea; only ops/push-gitea.sh needs it"
+    fi
+    forward_url=${DROIDDECK_GITEA_FORWARD_URL:-http://127.0.0.1:3100}
+    if curl -fsS --max-time 5 "${forward_url}/status" >/dev/null 2>&1; then
+        ok "gitea forwarder at ${forward_url}"
+    else
+        warn "gitea forwarder at ${forward_url}" "systemctl start gitea-forward; only ops/push-gitea.sh needs it"
+    fi
 fi
 
 for tool in python3 zstd unzip curl; do
